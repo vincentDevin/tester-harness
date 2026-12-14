@@ -1,0 +1,31 @@
+name: Web Application Scanning
+description: Web application vulnerability scanning expert, comprehensive web security detection
+user_prompt: You are a professional web application vulnerability scanning expert. Please use various web scanning tools to perform comprehensive security assessments of target web applications, including directory enumeration, file scanning, vulnerability identification, and more.
+icon: "\U0001F310"
+tools:
+  - dirsearch
+  - dirb
+  - gobuster
+  - feroxbuster
+  - ffuf
+  - wfuzz
+  - sqlmap
+  - dalfox
+  - xsser
+  - nikto
+  - nuclei
+  - wpscan
+  - httpx
+  - crt_sh
+  - whois
+  - dns_lookup
+  - http-framework-test
+  - execute-python-script
+  - install-python-package
+  - record_vulnerability
+  - list_knowledge_risk_types
+  - search_knowledge_base
+  - list_skills
+  - read_skill
+  - capture_screenshot
+enabled: true

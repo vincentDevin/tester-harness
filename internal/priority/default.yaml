@@ -1,0 +1,105 @@
+# Built-in priority policy. Its decision points and outcomes are modelled on
+# SSVC (exploitation, automatable, technical impact, mission and well-being);
+# the outcomes below are this policy's own. Exploitation adds "proven", between
+# "poc" and "active": the engagement exploited this asset. A proven row decides
+# like an actively exploited, non-automatable one; whether exploitation scales
+# matters less once it has worked here.
+#
+# Changing what this policy decides (a row, a reading, the name) changes its
+# digest: bump the version in the same change. A test pins each version's digest.
+#
+# Version 2 adds the critical asset value (what the owner calls a crown jewel).
+# A critical asset decides one step above a high one (track to attend, attend
+# to act); every version-1 row is unchanged.
+#
+# Version 3 adds the exploitation signal thresholds: an EPSS score or
+# percentile at or above its threshold reads as poc when no stronger signal
+# exists, and a KEV or EPSS snapshot older than its maximum age is shown as
+# stale. Every version-2 row is unchanged; the thresholds are part of the
+# digest, so changing one is a policy version change.
+name: default
+version: 3
+
+# How an input is read when its signal is absent. Never the highest value.
+unknown:
+  exploitation: none
+  automatable: no
+  impact: partial
+  asset: normal
+
+# When an exploitation snapshot moves an otherwise unexploited finding: an
+# EPSS score or percentile at or above its threshold reads as poc. A snapshot
+# older than its maximum age is flagged stale on read, never silently trusted.
+exploitation:
+  epss_score: 0.10           # at or above this EPSS score reads as poc
+  epss_percentile: 0.90      # or at or above this percentile
+  epss_max_age_days: 2       # older snapshots are shown as stale
+  kev_max_age_days: 7
+
+# One row per combination of known values.
+rows:
+  # exploitation  automatable  impact    asset     outcome
+  - [none,        no,          partial,  low,      track]
+  - [none,        no,          partial,  normal,   track]
+  - [none,        no,          partial,  high,     track]
+  - [none,        no,          partial,  critical, attend]
+  - [none,        no,          total,    low,      track]
+  - [none,        no,          total,    normal,   track]
+  - [none,        no,          total,    high,     track]
+  - [none,        no,          total,    critical, attend]
+  - [none,        yes,         partial,  low,      track]
+  - [none,        yes,         partial,  normal,   track]
+  - [none,        yes,         partial,  high,     attend]
+  - [none,        yes,         partial,  critical, act]
+  - [none,        yes,         total,    low,      track]
+  - [none,        yes,         total,    normal,   track]
+  - [none,        yes,         total,    high,     attend]
+  - [none,        yes,         total,    critical, act]
+  - [poc,         no,          partial,  low,      track]
+  - [poc,         no,          partial,  normal,   track]
+  - [poc,         no,          partial,  high,     track]
+  - [poc,         no,          partial,  critical, attend]
+  - [poc,         no,          total,    low,      track]
+  - [poc,         no,          total,    normal,   track]
+  - [poc,         no,          total,    high,     attend]
+  - [poc,         no,          total,    critical, act]
+  - [poc,         yes,         partial,  low,      track]
+  - [poc,         yes,         partial,  normal,   track]
+  - [poc,         yes,         partial,  high,     attend]
+  - [poc,         yes,         partial,  critical, act]
+  - [poc,         yes,         total,    low,      track]
+  - [poc,         yes,         total,    normal,   track]
+  - [poc,         yes,         total,    high,     attend]
+  - [poc,         yes,         total,    critical, act]
+  - [proven,      no,          partial,  low,      track]
+  - [proven,      no,          partial,  normal,   track]
+  - [proven,      no,          partial,  high,     attend]
+  - [proven,      no,          partial,  critical, act]
+  - [proven,      no,          total,    low,      track]
+  - [proven,      no,          total,    normal,   attend]
+  - [proven,      no,          total,    high,     act]
+  - [proven,      no,          total,    critical, act]
+  - [proven,      yes,         partial,  low,      track]
+  - [proven,      yes,         partial,  normal,   track]
+  - [proven,      yes,         partial,  high,     attend]
+  - [proven,      yes,         partial,  critical, act]
+  - [proven,      yes,         total,    low,      track]
+  - [proven,      yes,         total,    normal,   attend]
+  - [proven,      yes,         total,    high,     act]
+  - [proven,      yes,         total,    critical, act]
+  - [active,      no,          partial,  low,      track]
+  - [active,      no,          partial,  normal,   track]
+  - [active,      no,          partial,  high,     attend]
+  - [active,      no,          partial,  critical, act]
+  - [active,      no,          total,    low,      track]
+  - [active,      no,          total,    normal,   attend]
+  - [active,      no,          total,    high,     act]
+  - [active,      no,          total,    critical, act]
+  - [active,      yes,         partial,  low,      attend]
+  - [active,      yes,         partial,  normal,   attend]
+  - [active,      yes,         partial,  high,     act]
+  - [active,      yes,         partial,  critical, act]
+  - [active,      yes,         total,    low,      attend]
+  - [active,      yes,         total,    normal,   act]
+  - [active,      yes,         total,    high,     act]
+  - [active,      yes,         total,    critical, act]

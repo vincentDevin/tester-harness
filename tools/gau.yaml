@@ -1,0 +1,55 @@
+name: "gau"
+command: "gau"
+enabled: true
+passive: true
+short_description: "Retrieve all URLs from multiple data sources"
+description: |
+  Gau (Get All URLs) retrieves all URLs for a target domain from multiple data sources.
+
+  **Main Functions:**
+  - Retrieve URLs from Wayback Machine
+  - Retrieve URLs from CommonCrawl
+  - Retrieve URLs from OTX
+  - Retrieve URLs from URLScan
+
+  **Use Cases:**
+  - URL discovery
+  - Historical URL collection
+  - Bug bounty reconnaissance
+  - Security testing
+parameters:
+  - name: "domain"
+    type: "string"
+    description: "Target domain"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "providers"
+    type: "string"
+    description: "Data sources (wayback,commoncrawl,otx,urlscan)"
+    required: false
+    flag: "--providers"
+    format: "flag"
+  - name: "include_subs"
+    type: "bool"
+    description: "Include subdomains"
+    required: false
+    flag: "--subs"
+    format: "flag"
+    default: true
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Gau arguments. Used to pass Gau options not defined in the parameter list.
+
+      **Example values:**
+      - "-o output.txt": Output to file
+      - "-t": Number of threads
+      - "-b": Blacklist extensions
+
+      **Notes:**
+      - Multiple parameters are separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

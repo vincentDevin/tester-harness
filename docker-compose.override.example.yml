@@ -1,0 +1,8 @@
+# Publishes the bundled Postgres on the host's loopback, for a native
+# `make run` or psql against the compose database. Copy it to
+# docker-compose.override.yml (gitignored); docker compose loads that file
+# automatically. POSTGRES_HOST_PORT picks the host port (default 5432).
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"

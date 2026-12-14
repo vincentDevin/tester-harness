@@ -1,0 +1,60 @@
+name: "graphql-scanner"
+command: "graphqlmap"
+enabled: true
+short_description: "GraphQL security scanning and introspection tool"
+description: |
+  Advanced GraphQL security scanning and introspection tool for detecting security issues in GraphQL APIs.
+
+  **Main Features:**
+  - GraphQL Introspection
+  - Query Depth Testing
+  - Mutation Operation Testing
+  - Vulnerability Assessment
+
+  **Use Cases:**
+  - GraphQL Security Testing
+  - API Security Assessment
+  - Vulnerability Discovery
+  - Security Testing
+parameters:
+  - name: "endpoint"
+    type: "string"
+    description: "GraphQL endpoint URL"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "introspection"
+    type: "bool"
+    description: "Test introspection queries"
+    required: false
+    default: true
+    flag: "--introspection"
+    format: "flag"
+  - name: "query_depth"
+    type: "int"
+    description: "Maximum query depth to test"
+    required: false
+    default: 10
+    flag: "--depth"
+    format: "flag"
+  - name: "test_mutations"
+    type: "bool"
+    description: "Test mutation operations"
+    required: false
+    default: true
+    flag: "--mutations"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional graphql-scanner arguments. Used to pass graphql-scanner options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool features
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter will be directly appended to the end of the command
+    required: false
+    format: "positional"

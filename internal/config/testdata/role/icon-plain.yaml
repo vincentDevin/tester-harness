@@ -1,0 +1,4 @@
+# Literal emoji, no escapes — must pass through unchanged.
+name: DotRole
+icon: "🔵"
+enabled: true

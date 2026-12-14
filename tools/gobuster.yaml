@@ -1,0 +1,60 @@
+name: "gobuster"
+command: "gobuster"
+enabled: true
+short_description: "Web content scanning tool for discovering directories, files, and subdomains"
+description: |
+  Gobuster is a fast content discovery tool for enumerating directories, files, and subdomains of web applications.
+
+  **Main Features:**
+  - Directory and file discovery
+  - DNS subdomain enumeration
+  - Virtual host discovery
+  - Supports multiple modes (dir, dns, fuzz, vhost)
+
+  **Use Cases:**
+  - Web application security testing
+  - Directory enumeration and file discovery
+  - Subdomain discovery
+  - Penetration testing information gathering
+parameters:
+  - name: "mode"
+    type: "string"
+    description: |
+      Scan mode (Gobuster subcommand), corresponding to the following values:
+      - `dir`: Directory/file enumeration
+      - `dns`: DNS subdomain enumeration
+      - `fuzz`: Template FUZZ scan
+      - `vhost`: Virtual host discovery
+
+      **Note:**
+      Gobuster requires the first argument to be a mode subcommand, so it is passed here as a positional argument.
+    required: false
+    default: "dir"
+    position: 0
+    format: "positional"
+    options: ["dir", "dns", "fuzz", "vhost"]
+  - name: "url"
+    type: "string"
+    description: "Target URL"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "wordlist"
+    type: "string"
+    description: "Dictionary file path"
+    required: false
+    default: "/usr/share/wordlists/dirb/common.txt"
+    flag: "-w"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional Gobuster arguments"
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "-a"
+  ua_template: "{ua}"

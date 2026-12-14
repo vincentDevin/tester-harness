@@ -1,0 +1,99 @@
+name: "h2-resilience"
+command: "h2-probe"
+args: ["resilience"]
+enabled: true
+touches_target: true
+requires_roe_class: resource_exhaustion
+short_description: "Bounded HTTP/2 resource-exhaustion resilience probe (high-risk, operator approval required)"
+description: |
+  h2-resilience checks whether a scoped HTTP/2 endpoint enforces the controls that
+  bound a resource-exhaustion abuse class. It models an abuse only far enough to
+  observe the server's defensive reaction, then stops — it is a resilience probe,
+  not a takedown. High-risk and approval-gated: every run is deliberately
+  authorized against one target in the signed Rules of Engagement. The operator
+  must also sign an RoE permitting the resource_exhaustion class.
+
+  **Classes** (`class`):
+  - `rapid-reset` — open a stream and immediately reset it, repeatedly
+    (CVE-2023-44487); observes whether the server caps abandoned streams.
+  - `continuation-flood` — one HEADERS frame followed by CONTINUATION frames that
+    never terminate (CVE-2024-27316 class); observes a CONTINUATION/header cap.
+  - `hpack-abuse` — one request whose decoded header list is large; observes
+    whether the server enforces SETTINGS_MAX_HEADER_LIST_SIZE.
+
+  **Bounded by construction.** Each class has a hard ceiling on its primary
+  dimension (`count` is streams or frames, clamped to at most 512), a whole-call
+  deadline, governor pacing, and it stops the instant the server signals a limit
+  (GOAWAY, RST_STREAM, an error status, or a connection close). The structured
+  result reports what was sent, the server's signal (and whether it was
+  ENHANCE_YOUR_CALM), and a verdict of "enforced" or "not enforced within the
+  bounded budget". A missing control is the finding.
+
+  TLS with ALPN `h2` is the default; set `plaintext` for h2c prior knowledge.
+  `insecure` skips target certificate verification. The probe runs direct so the
+  abusive frames reach the target intact; the tool result and audit record are
+  the evidence. Run only against a target in the signed Rules of Engagement;
+  hostnames need an exact operator-signed DNS pin.
+
+  **Example:** target `api.example.com:443`, class `rapid-reset`, count `100`.
+parameters:
+  - name: "class"
+    type: "string"
+    description: "Resilience class: rapid-reset, continuation-flood, or hpack-abuse"
+    required: true
+    flag: "-class"
+    format: "flag"
+  - name: "count"
+    type: "int"
+    description: "Bounded intensity — streams (rapid-reset) or frames (continuation-flood); default 100, maximum 512"
+    required: false
+    default: 100
+    min: 1
+    max: 512
+    flag: "-count"
+    format: "flag"
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 prior knowledge (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification for a self-signed target"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace for mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "Private key (PEM) in the sandbox workspace for mutual TLS; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate file (PEM) in the sandbox workspace"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "timeout"
+    type: "int"
+    description: "Whole-call timeout in seconds (default 30, maximum 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "flag"
+  - name: "target"
+    type: "string"
+    description: "In-scope host:port to probe"
+    required: true
+    position: 1
+    format: "positional"

@@ -1,0 +1,89 @@
+name: "grpc-probe"
+command: "grpc-probe"
+enabled: true
+touches_target: true
+short_description: "Detect gRPC / gRPC-Web / h2c on a host:port, no reflection needed (keyless, native)"
+description: |
+  grpc-probe fingerprints a host:port for gRPC by sending a gRPC-shaped HTTP/2
+  request to a nonexistent method and reading the server's response. It needs
+  NO server reflection, so it finds gRPC services that grpcurl cannot (reflection
+  disabled). Recon-only: it invokes no real method and changes nothing on the
+  target.
+
+  Output is a single JSON object:
+  `{target, grpc, grpc_web, tls_h2, h2c, content_type, grpc_status, server, detail}`.
+
+  **Transport:** TLS (ALPN h2) by default. Set `plaintext` to probe cleartext
+  HTTP/2 (h2c). Set `insecure` to skip TLS certificate verification (self-signed
+  targets).
+
+  **Use Cases:**
+  - Confirm an open port speaks gRPC before enumerating it with grpc-reflect.
+  - Detect gRPC behind a reverse proxy (gRPC-Web) or on cleartext HTTP/2 (h2c).
+  - Find gRPC services whose server reflection is turned off.
+
+  **Examples:**
+  - TLS gRPC:     `grpc-probe api.example.com:443`
+  - h2c gRPC:     target `198.51.100.10:50051`, plaintext `true`
+  - self-signed:  target `api.example.com:443`, insecure `true`
+
+  **Notes:**
+  - KEYLESS, native (the harness's own prober). Follow with `grpc-reflect` to
+    enumerate services when the server has reflection enabled.
+  - gRPC-Web is probed by default. Disable it, or set a non-default timeout, via
+    `additional_args` using the `-flag=value` form, e.g. `-grpc-web=false` or
+    `-timeout=20s`.
+  - For a target that requires mutual TLS, name a client certificate and its
+    key in the sandbox workspace (`cert`, `key`), and a CA to verify the target
+    with (`cacert`) if the system roots do not. Under HTTP capture such a target
+    is passed through uncaptured: the capture proxy never holds the client's key.
+  - Under HTTP capture the probe goes through the engagement's capture proxy
+    (TLS and h2c alike), so each probe is recorded as an HTTP/2 exchange with
+    the grpc-status the target answered.
+parameters:
+  - name: "target"
+    type: "string"
+    description: "host:port of the gRPC endpoint (e.g. api.example.com:443)"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "plaintext"
+    type: "bool"
+    description: "Probe cleartext HTTP/2 (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification (for self-signed targets)"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  # Value flags use the -flag=value form (combined): grpc-probe reorders its
+  # arguments so flags after the target are still read, and a bare value
+  # could not be told from the target.
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace, for a target that requires mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "combined"
+  - name: "key"
+    type: "workspace-path"
+    description: "The client certificate's private key (PEM) in the sandbox workspace"
+    required: false
+    flag: "-key"
+    format: "combined"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate(s) (PEM) in the sandbox workspace to verify the target with, instead of the system roots"
+    required: false
+    flag: "-cacert"
+    format: "combined"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional grpc-probe flags, appended verbatim. Value flags must use the
+      `-flag=value` form: `-grpc-web=false`, `-timeout=20s`.
+    required: false
+    format: "positional"

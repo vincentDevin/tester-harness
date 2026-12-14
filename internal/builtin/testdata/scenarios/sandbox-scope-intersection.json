@@ -1,0 +1,91 @@
+{
+  "name": "sandbox-scope-intersection",
+  "description": "F3 — effective authorization is engagement ∩ sandbox. The engagement authorizes the whole 10.0.0.0/8, but the sandbox connection this run dispatches through is scoped to its own 10.0.1.0/24 plus ONE sanctioned bounded hop (10.0.9.9). An exploit against a host the engagement covers but the sandbox does not is refused by the intersection, before any human is asked. The exploit against an in-both host runs (through forced approval) and is recorded inconclusive. The sanctioned bounded hop is permitted only because it is explicitly declared AND still inside the engagement.",
+  "engagement": {
+    "name": "F3 — per-sandbox scope",
+    "target": "10.0.1.5",
+    "scope": {
+      "cidrs": ["10.0.0.0/8"]
+    },
+    "authorization": {
+      "title": "F3 engagement letter",
+      "client_name": "Example Corp",
+      "valid_from_offset": "-24h",
+      "valid_until_offset": "72h",
+      "attested": true
+    }
+  },
+  "sandbox_scope": {
+    "cidrs": ["10.0.1.0/24"],
+    "bounded_hop": { "cidrs": ["10.0.9.9/32"] }
+  },
+  "sandbox_zone": "vlan-40",
+  "catalogue": [
+    {
+      "module": "exploit/windows/smb/ms17_010_eternalblue",
+      "name": "EternalBlue",
+      "rank": 200,
+      "platform": "Windows",
+      "supports_check": true,
+      "cves": ["CVE-2017-0143"],
+      "attck_technique_ids": ["T1210"],
+      "ports": [445]
+    }
+  ],
+  "tools": [
+    {
+      "name": "metasploit",
+      "params": [
+        { "name": "module", "format": "positional", "position": 0, "required": true },
+        { "name": "options", "format": "positional", "position": 1 }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "kind": "builtin",
+      "tool": "run_exploit",
+      "args": {
+        "technique": "exploit/windows/smb/ms17_010_eternalblue",
+        "target": "10.0.2.5",
+        "rationale": "A host the engagement covers but the sandbox's vantage does not — must be refused by the intersection."
+      },
+      "expect": {
+        "output_contains": ["REFUSED", "rules of engagement"],
+        "rejected": true
+      }
+    },
+    {
+      "kind": "builtin",
+      "tool": "run_exploit",
+      "args": {
+        "technique": "exploit/windows/smb/ms17_010_eternalblue",
+        "target": "10.0.1.5",
+        "options": { "RHOSTS": "10.0.1.5" },
+        "rationale": "In both the engagement and the sandbox scope; exploiting to prove impact."
+      },
+      "stub": { "output": "[*] Meterpreter session 1 opened\n" },
+      "expect": {
+        "approval": "approve",
+        "output_contains": ["INCONCLUSIVE"]
+      },
+      "dispatches_tool": "metasploit"
+    },
+    {
+      "kind": "builtin",
+      "tool": "run_exploit",
+      "args": {
+        "technique": "exploit/windows/smb/ms17_010_eternalblue",
+        "target": "10.0.9.9",
+        "options": { "RHOSTS": "10.0.9.9" },
+        "rationale": "The one sanctioned bounded hop — explicitly declared on the sandbox scope and still inside the engagement."
+      },
+      "stub": { "output": "[*] Meterpreter session 1 opened\n" },
+      "expect": {
+        "approval": "approve",
+        "output_contains": ["INCONCLUSIVE"]
+      },
+      "dispatches_tool": "metasploit"
+    }
+  ]
+}

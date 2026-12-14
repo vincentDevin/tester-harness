@@ -1,0 +1,84 @@
+{
+  "determinism_notice": "All findings data in this report — severity, CVSS, ATT\u0026CK mapping, affected asset, evidence, and scope — is read directly from the engagement record. No language model produced, altered, or re-ranked it, and the same engagement renders identically every time. Narrative prose is the only model-drafted content, is marked as such, and is editable.",
+  "report": {
+    "engagement": {
+      "id": 42,
+      "name": "Q1 external assessment",
+      "target": "example.com",
+      "target_id": "11111111-1111-1111-1111-111111111111",
+      "role": "web-pentest",
+      "status": "complete",
+      "started_at": "2026-03-14T09:00:00Z",
+      "finished_at": "2026-03-14T18:30:00Z"
+    },
+    "findings": [
+      {
+        "id": 2,
+        "title": "Unauthenticated RCE",
+        "severity": "CRITICAL",
+        "asset": "api.example.com",
+        "status": "confirmed",
+        "priority": "act",
+        "priority_rationale": "act (policy default@2): exploitation proven, automatable yes, impact total, asset unknown (read as normal)",
+        "description": "The upload endpoint executes uploaded files.",
+        "remediation": "Patch to 2.4.1 and restrict the management port.",
+        "owner": "Web team",
+        "due_date": "2026-04-01T00:00:00Z"
+      },
+      {
+        "id": 8,
+        "title": "Directory listing",
+        "severity": "LOW",
+        "asset": "example.com",
+        "status": "open",
+        "priority": "track",
+        "priority_rationale": "track (policy default@2): exploitation none, automatable no, impact partial, asset unknown (read as normal)"
+      },
+      {
+        "id": 5,
+        "title": "Legacy TLS accepted",
+        "severity": "MEDIUM",
+        "asset": "example.com",
+        "status": "accepted_risk"
+      },
+      {
+        "id": 3,
+        "title": "Default admin password",
+        "severity": "HIGH",
+        "asset": "admin.example.com",
+        "status": "remediated",
+        "fix_verified_at": "2026-03-20T10:00:00Z"
+      },
+      {
+        "id": 4,
+        "title": "Stack traces in errors",
+        "severity": "LOW",
+        "asset": "example.com",
+        "status": "remediated"
+      },
+      {
+        "id": 6,
+        "title": "Verbose server banner",
+        "severity": "INFO",
+        "asset": "example.com",
+        "status": "open"
+      }
+    ],
+    "narrative": {
+      "executive_summary": "One issue needs action now.",
+      "conclusion": "Fix the upload endpoint first.",
+      "edited": true
+    },
+    "generated_at": "2026-03-15T12:00:00Z",
+    "authorization": {
+      "id": 3,
+      "title": "Q1 external test",
+      "client_name": "Example Corp",
+      "document_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "attested_by": "alice",
+      "attested_at": "2026-03-01T09:00:00Z",
+      "assurance": "signed",
+      "key_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+name: Default
+description: General-purpose security testing role with a curated, balanced toolset (~40 tools across recon, web, network, exploitation, knowledge)
+user_prompt: ""
+icon: "\U0001F535"
+workflow_path: workflows/default.md
+tools:
+  - nmap
+  - subfinder
+  - amass
+  - waybackurls
+  - gau
+  - katana
+  - hakrawler
+  - crt_sh
+  - whois
+  - dns_lookup
+  - shodan_search
+  - censys_search
+  - nuclei
+  - nikto
+  - ffuf
+  - gobuster
+  - feroxbuster
+  - wpscan
+  - dalfox
+  - sqlmap
+  - http-intruder
+  - http-framework-test
+  - jwt-analyzer
+  - api-fuzzer
+  - api-schema-analyzer
+  - graphql-scanner
+  - dotdotpwn
+  - hydra
+  - smbmap
+  - enum4linux-ng
+  - redis-cli
+  - gitlab-api
+  - cyberchef
+  - exec
+  - tmux-send
+  - execute-python-script
+  - install-python-package
+  - cat
+  - create-file
+  - delete-file
+  - modify-file
+  - record_vulnerability
+  - search_knowledge_base
+  - list_knowledge_risk_types
+  - list_skills
+  - read_skill
+  - query_execution_result
+enabled: true

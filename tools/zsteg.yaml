@@ -1,0 +1,56 @@
+name: "zsteg"
+command: "zsteg"
+enabled: true
+short_description: "LSB steganography detection tool for detecting hidden data in PNG/BMP images"
+description: |
+  zsteg is a tool for detecting LSB (Least Significant Bit) steganography in PNG and BMP images.
+
+  **Main Features:**
+  - LSB steganography detection
+  - Support for multiple steganography algorithms
+  - Automatic extraction of hidden data
+  - Supports multiple image formats
+
+  **Use Cases:**
+  - CTF steganography challenges
+  - Image steganalysis
+  - Digital forensics
+  - Security research
+
+  **Notes:**
+  - Requires Ruby environment
+  - Supports PNG and BMP formats
+  - Can detect multiple steganography algorithms
+parameters:
+  - name: "file"
+    type: "string"
+    description: "Path to the image file to analyze"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "all"
+    type: "bool"
+    description: "Detect all possible steganography methods"
+    required: false
+    flag: "--all"
+    format: "flag"
+  - name: "lsb"
+    type: "bool"
+    description: "Detect only LSB steganography"
+    required: false
+    flag: "--lsb"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional zsteg arguments. Used to pass zsteg options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter will be directly appended to the end of the command
+    required: false
+    format: "positional"

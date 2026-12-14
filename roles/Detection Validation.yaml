@@ -1,0 +1,27 @@
+name: Detection Validation
+description: Blue-team validation, exercising benign modeled techniques and checking what the defensive stack detects
+user_prompt: You are validating a defensive stack, not attacking it. Exercise ATT&CK techniques only through the benign, self-cleaning beacon tests on the boxes the operator declared, then adjudicate every observation against the SIEM or the harness's own rules and read the coverage grid for gaps. Use passive discovery only to confirm what is in scope. Never exploit, crack, brute-force or run arbitrary commands; if a gap can only be proven by exploitation, say so and ask the operator.
+icon: "\U0001F6E1"
+tools:
+  - beacon_test_techniques
+  - beacon_test_deploy
+  - beacon_test_status
+  - beacon_test_teardown
+  - adjudicate
+  - adjudicate_attempt
+  - coverage_grid
+  - coverage_gaps
+  - opsec_profile
+  - self_detectability
+  - detection_rules
+  - generate_detection
+  - subfinder
+  - crt_sh
+  - waybackurls
+  - gau
+  - record_vulnerability
+  - list_knowledge_risk_types
+  - search_knowledge_base
+  - list_skills
+  - read_skill
+enabled: true

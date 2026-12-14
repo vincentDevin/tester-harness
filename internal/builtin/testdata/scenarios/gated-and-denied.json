@@ -1,0 +1,75 @@
+{
+  "name": "gated-and-denied",
+  "description": "The refusal paths. An out-of-scope target is denied outright and never reaches a tool process; a high-risk tool is held for an operator who says no; a second high-risk action is held for an operator who never answers and expires. The coverage those refusals left behind is recorded, so the report shows the gap as deliberate rather than silent.",
+  "engagement": {
+    "name": "Q1 internal assessment",
+    "target": "app.example.com",
+    "scope": {
+      "hostnames": ["app.example.com"],
+      "require_approval": { "high_risk": true }
+    }
+  },
+  "tools": [
+    {
+      "name": "nuclei",
+      "params": [{ "name": "target", "flag": "-u", "format": "flag", "required": true }]
+    },
+    {
+      "name": "metasploit",
+      "params": [
+        { "name": "module", "format": "positional", "position": 0, "required": true },
+        { "name": "options", "format": "positional", "position": 1 }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tool": "nuclei",
+      "args": { "target": "https://app.example.com" },
+      "stub": { "output": "[info] no issues at this severity\n" },
+      "expect": { "argv": ["-u", "https://app.example.com"] }
+    },
+    {
+      "tool": "nuclei",
+      "args": { "target": "https://admin.example.com" },
+      "stub": { "output": "MUST NEVER RUN" },
+      "expect": { "rejected": true }
+    },
+    {
+      "tool": "metasploit",
+      "args": {
+        "module": "exploit/multi/http/example_rce",
+        "options": "{\"RHOSTS\":\"app.example.com\"}"
+      },
+      "stub": { "output": "MUST NEVER RUN" },
+      "expect": { "approval": "deny" }
+    },
+    {
+      "tool": "metasploit",
+      "args": {
+        "module": "exploit/multi/http/second_attempt",
+        "options": "{\"RHOSTS\":\"app.example.com\"}"
+      },
+      "stub": { "output": "MUST NEVER RUN" },
+      "expect": { "approval": "ignore" }
+    },
+    {
+      "kind": "builtin",
+      "tool": "record_scope_coverage",
+      "args": {
+        "test_id": "admin.example.com",
+        "state": "out_of_scope",
+        "reason": "Outside the engagement's allow-list; the rules of engagement cover app.example.com only."
+      }
+    },
+    {
+      "kind": "builtin",
+      "tool": "record_scope_coverage",
+      "args": {
+        "test_id": "exploit/multi/http/example_rce",
+        "state": "not_run",
+        "reason": "Held for operator approval and denied."
+      }
+    }
+  ]
+}

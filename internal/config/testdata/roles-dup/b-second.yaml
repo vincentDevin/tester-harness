@@ -1,0 +1,5 @@
+# Same name: as a-first.yaml — lexicographically-last file wins silently
+#.
+name: Dup
+description: from b-second
+enabled: true

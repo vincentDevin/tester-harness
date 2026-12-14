@@ -1,0 +1,93 @@
+{
+  "exploit_windows/smb/ms17_010_eternalblue": {
+    "name": "MS17-010 EternalBlue SMB Remote Windows Kernel Pool Corruption",
+    "fullname": "exploit/windows/smb/ms17_010_eternalblue",
+    "rank": 200,
+    "disclosure_date": "2017-03-14",
+    "type": "exploit",
+    "description": "This module is a port of the Equation Group ETERNALBLUE exploit.",
+    "references": [
+      "MSB-MS17-010",
+      "CVE-2017-0143",
+      "CVE-2017-0144",
+      "URL-https://github.com/RiskSense-Ops/MS17-010",
+      "EDB-42030",
+      "ATT&CK-T1210"
+    ],
+    "platform": "Windows",
+    "arch": "x64",
+    "check": true,
+    "post_auth": false,
+    "autofilter_ports": [445]
+  },
+  "exploit_windows/smb/ms17_010_psexec": {
+    "name": "MS17-010 EternalRomance/EternalSynergy/EternalChampion SMB Remote Windows Code Execution",
+    "fullname": "exploit/windows/smb/ms17_010_psexec",
+    "rank": 600,
+    "disclosure_date": "2017-03-14",
+    "type": "exploit",
+    "description": "This module will exploit SMB with vulnerabilities in MS17-010.",
+    "references": ["CVE-2017-0143", "CVE-2017-0146", "ATT&CK-T1210"],
+    "platform": "Windows",
+    "arch": "x86, x64",
+    "check": true,
+    "post_auth": false,
+    "autofilter_ports": [445, 139]
+  },
+  "exploit_windows/smb/psexec": {
+    "name": "Microsoft Windows Authenticated User Code Execution",
+    "fullname": "exploit/windows/smb/psexec",
+    "rank": 600,
+    "disclosure_date": "1999-01-01",
+    "type": "exploit",
+    "description": "This module uses a valid administrator username and password.",
+    "references": ["CVE-1999-0504", "ATT&CK-T1570"],
+    "platform": "Windows",
+    "arch": "x86, x64",
+    "check": false,
+    "post_auth": true,
+    "autofilter_ports": [445, 139]
+  },
+  "exploit_unix/ftp/vsftpd_234_backdoor": {
+    "name": "VSFTPD v2.3.4 Backdoor Command Execution",
+    "fullname": "exploit/unix/ftp/vsftpd_234_backdoor",
+    "rank": 600,
+    "disclosure_date": "2011-07-03",
+    "type": "exploit",
+    "description": "This module exploits a malicious backdoor added to the VSFTPD download archive.",
+    "references": ["CVE-2011-2523", "OSVDB-73573"],
+    "platform": "Unix",
+    "arch": "cmd",
+    "check": false,
+    "post_auth": false,
+    "autofilter_ports": [21]
+  },
+  "auxiliary_scanner/smb/smb_ms17_010": {
+    "name": "MS17-010 SMB RCE Detection",
+    "fullname": "auxiliary/scanner/smb/smb_ms17_010",
+    "rank": 300,
+    "disclosure_date": "2017-03-14",
+    "type": "auxiliary",
+    "description": "Uses information disclosure to determine if MS17-010 has been patched.",
+    "references": ["CVE-2017-0143", "ATT&CK-T1210"],
+    "platform": "Windows",
+    "arch": "",
+    "check": false,
+    "post_auth": false,
+    "autofilter_ports": [445]
+  },
+  "exploit_linux/http/no_date_module": {
+    "name": "Example Module Without A Disclosure Date",
+    "fullname": "exploit/linux/http/no_date_module",
+    "rank": 600,
+    "disclosure_date": "",
+    "type": "exploit",
+    "description": "Used to prove an unparseable date is dropped rather than defaulted.",
+    "references": ["CVE-2011-2523"],
+    "platform": "Linux",
+    "arch": "x64",
+    "check": true,
+    "post_auth": false,
+    "autofilter_ports": [80, 0, 99999, 80]
+  }
+}

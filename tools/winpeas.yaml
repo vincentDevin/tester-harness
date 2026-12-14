@@ -1,0 +1,54 @@
+name: "winpeas"
+command: "winPEAS.exe"
+enabled: true
+short_description: "Windows privilege escalation enumeration tool, automatically detects common privilege escalation paths"
+description: |
+  WinPEAS (Windows Privilege Escalation Awesome Script) is an automated privilege escalation enumeration tool used to detect common privilege escalation paths in Windows systems.
+
+  **Main Features:**
+  - System information collection
+  - User and group permission checks
+  - Service configuration analysis
+  - Registry checks
+  - Scheduled task analysis
+  - Network configuration checks
+  - File permission checks
+  - Credential discovery
+
+  **Use Cases:**
+  - Privilege escalation in penetration testing
+  - Windows security auditing
+  - Post-penetration testing
+  - CTF competitions
+
+  **Notes:**
+  - winPEAS.exe must be downloaded on the target system beforehand
+  - Administrator privileges may be required
+  - Large amount of output information; saving to a file is recommended
+parameters:
+  - name: "quiet"
+    type: "bool"
+    description: "Quiet mode, displays only important information"
+    required: false
+    flag: "-q"
+    format: "flag"
+  - name: "notcolor"
+    type: "bool"
+    description: "Disable color output"
+    required: false
+    flag: "-notcolor"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional winPEAS arguments. Used to pass winPEAS options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

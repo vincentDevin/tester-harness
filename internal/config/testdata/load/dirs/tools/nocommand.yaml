@@ -1,0 +1,4 @@
+# Valid YAML but no command: -> LoadToolFromFile error -> warn + skip,
+# siblings still load.
+name: broken-tool
+enabled: true

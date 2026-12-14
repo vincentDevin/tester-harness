@@ -1,0 +1,20 @@
+# Mirrors the real tools/hydra.yaml shape: positional params + a
+# sensitive password param (Phase E3 redaction marker).
+name: hydra
+command: hydra
+description: |
+  Network logon brute-forcer (fixture).
+enabled: true
+parameters:
+  - name: target
+    type: string
+    description: target host
+    required: true
+    position: 0
+    format: positional
+  - name: password
+    type: string
+    description: single password to try
+    flag: "-p"
+    format: flag
+    sensitive: true

@@ -1,0 +1,57 @@
+name: "hashpump"
+command: "hashpump"
+enabled: true
+short_description: "Hash length extension attack tool"
+description: |
+  HashPump is a tool used to perform hash length extension attacks.
+
+  **Main Features:**
+  - Hash length extension attack
+  - Support for multiple hash algorithms
+  - Signature generation
+  - Data appending
+
+  **Use Cases:**
+  - Cryptographic attacks
+  - Hash function testing
+  - CTF challenges
+  - Security research
+parameters:
+  - name: "signature"
+    type: "string"
+    description: "Original hash signature"
+    required: true
+    flag: "-s"
+    format: "flag"
+  - name: "data"
+    type: "string"
+    description: "Original data"
+    required: true
+    flag: "-d"
+    format: "flag"
+  - name: "key_length"
+    type: "int"
+    description: "Key length"
+    required: true
+    flag: "-k"
+    format: "flag"
+  - name: "append_data"
+    type: "string"
+    description: "Data to append"
+    required: true
+    flag: "-a"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional hashpump arguments. Used to pass hashpump options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

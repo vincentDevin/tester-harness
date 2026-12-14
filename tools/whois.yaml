@@ -1,0 +1,38 @@
+name: "whois"
+command: "whois"
+enabled: true
+short_description: "WHOIS registration lookup for a domain or IP (keyless)"
+description: |
+  WHOIS queries registry/registrar databases for ownership, registration
+  dates, name servers, and abuse contacts of a domain or IP address. Uses the
+  sandbox `whois` binary — KEYLESS.
+
+  **Use Cases:**
+  - Ownership / registrar attribution
+  - Registration + expiry timeline
+  - Name-server discovery, abuse-contact lookup
+  - General OSINT / recon
+
+  **Examples:**
+  - Domain: `whois example.com`
+  - IP:     `whois 8.8.8.8`
+  - Force a specific WHOIS server: additional_args `-h whois.verisign-grs.com`
+
+  **Notes:**
+  - No API key required.
+  - GDPR / privacy-protected domains and some ccTLDs return redacted or
+    minimal records — that is expected, not an error.
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Domain or IP address to look up, e.g. example.com or 8.8.8.8"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional whois arguments (e.g. -h <server> to force a specific WHOIS
+      server). Appended verbatim; space-separate multiple tokens.
+    required: false
+    format: "positional"

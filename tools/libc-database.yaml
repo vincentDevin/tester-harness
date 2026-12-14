@@ -1,0 +1,88 @@
+name: "libc-database"
+command: "python3"
+args:
+  - "-c"
+  - |
+    import shlex
+    import subprocess
+    import sys
+
+    if len(sys.argv) < 2:
+        sys.stderr.write("Missing operation type (find/dump/download)\n")
+        sys.exit(1)
+
+    action = sys.argv[1]
+    symbols = sys.argv[2] if len(sys.argv) > 2 else ""
+    libc_id = sys.argv[3] if len(sys.argv) > 3 else ""
+    extra = sys.argv[4] if len(sys.argv) > 4 else ""
+
+    cmd = ["libc-database", action]
+
+    if symbols:
+        cmd.extend(shlex.split(symbols))
+
+    if libc_id:
+        cmd.append(libc_id)
+
+    if extra:
+        cmd.extend(shlex.split(extra))
+
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+    sys.exit(proc.returncode)
+enabled: true
+short_description: "Libc identification and offset lookup tool"
+description: |
+  Libc-database is a tool for libc identification and offset lookup.
+
+  **Key Features:**
+  - Libc identification
+  - Symbol offset lookup
+  - Libc download
+  - Database queries
+
+  **Use Cases:**
+  - CTF challenges
+  - Exploitation development
+  - Libc identification
+  - Security research
+parameters:
+  - name: "action"
+    type: "string"
+    description: "Action to perform (find, dump, download)"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "symbols"
+    type: "string"
+    description: "Symbols and offsets (format: symbol1:offset1 symbol2:offset2)"
+    required: false
+    default: ""
+    position: 1
+    format: "positional"
+  - name: "libc_id"
+    type: "string"
+    description: "Libc ID (for dump/download actions)"
+    required: false
+    default: ""
+    position: 2
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional libc-database arguments. Used to pass libc-database options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    default: ""
+    position: 3
+    format: "positional"

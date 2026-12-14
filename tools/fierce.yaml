@@ -1,0 +1,45 @@
+name: "fierce"
+command: "fierce"
+enabled: true
+short_description: "DNS reconnaissance tool"
+description: |
+  Fierce is a DNS reconnaissance tool used to discover subdomains of target domains.
+
+  **Main Features:**
+  - Subdomain discovery
+  - DNS brute-forcing
+  - Zone transfer testing
+  - Network mapping
+
+  **Use Cases:**
+  - DNS reconnaissance
+  - Subdomain enumeration
+  - Network mapping
+  - Penetration testing
+parameters:
+  - name: "domain"
+    type: "string"
+    description: "Target domain"
+    required: true
+    flag: "--domain"
+    format: "flag"
+  - name: "dns_server"
+    type: "string"
+    description: "DNS server to use"
+    required: false
+    flag: "--dns-servers"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional fierce arguments. Used to pass fierce options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple arguments are separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

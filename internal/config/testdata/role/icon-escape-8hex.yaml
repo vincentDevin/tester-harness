@@ -1,0 +1,5 @@
+# Single-quoted \U escape: yaml.v3 leaves it literal, LoadRoleFromFile's
+# manual decoder must turn it into the trophy rune.
+name: TrophyRole
+icon: '\U0001F3C6'
+enabled: true

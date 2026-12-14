@@ -1,0 +1,62 @@
+name: "trivy"
+command: "trivy"
+enabled: true
+short_description: "Container and filesystem vulnerability scanner"
+description: |
+  Trivy is a simple yet comprehensive container and filesystem vulnerability scanner.
+
+  **Main Features:**
+  - Container image scanning
+  - Filesystem scanning
+  - Code repository scanning
+  - Configuration file scanning
+
+  **Use Cases:**
+  - Container security scanning
+  - CI/CD integration
+  - Vulnerability detection
+  - Security auditing
+parameters:
+  - name: "scan_type"
+    type: "string"
+    description: "Scan type (image, fs, repo, config)"
+    required: false
+    default: "image"
+    position: 0
+    format: "positional"
+  - name: "target"
+    type: "string"
+    description: "Scan target (image name, directory, repository)"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "severity"
+    type: "string"
+    description: "Severity filter (UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL)"
+    required: false
+    flag: "--severity"
+    format: "flag"
+  - name: "output_format"
+    type: "string"
+    description: "Output format (json, table, sarif)"
+    required: false
+    flag: "--format"
+    format: "flag"
+    default: "json"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Trivy arguments. Used to pass Trivy options not defined in the parameter list.
+
+      **Example values:**
+      - "--exit-code 1": Exit code is 1 when vulnerabilities are found
+      - "--skip-dirs": Skip directories
+      - "--skip-files": Skip files
+      - "--no-progress": Do not display progress bar
+
+      **Notes:**
+      - Multiple arguments are separated by spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

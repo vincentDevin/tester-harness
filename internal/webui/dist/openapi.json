@@ -1,0 +1,5198 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "tester-harness operator API",
+  "version": "1.0.0",
+  "description": "HTTP API over the harness's engagements, findings, coverage, detection, activity and scheduler state. It backs the operator console and is useful on its own as a scriptable JSON API. Reads mirror what agents can see. Writes are the operator's actions, which agents cannot take for themselves: deciding approvals and answering checkpoints; signing the Rules of Engagement and client authorizations; holding, releasing or stopping an engagement; triaging findings and CVE matches; filing tickets; exporting audit bundles; sending command lines to an engagement's terminal through the gate; and managing operators, API keys, alert targets and intercept rules. Except /api/health, these docs, their Swagger UI files and this spec, endpoints require the HARNESS_HTTP_TOKEN bearer when one is configured; per-client agent keys are not accepted here."
+ },
+ "servers": [
+  {
+   "url": "/",
+   "description": "This harness"
+  }
+ ],
+ "tags": [
+  {
+   "name": "system",
+   "description": "Health and live metrics"
+  },
+  {
+   "name": "engagements",
+   "description": "Engagements and their findings, detection, coverage, hosts, report"
+  },
+  {
+   "name": "findings",
+   "description": "Findings / vulnerabilities"
+  },
+  {
+   "name": "activity",
+   "description": "Activity feed (history and live SSE)"
+  },
+  {
+   "name": "scheduler",
+   "description": "Scheduled jobs and run history"
+  },
+  {
+   "name": "audit",
+   "description": "Activity hash-chain integrity"
+  },
+  {
+   "name": "authorizations",
+   "description": "Signed client authorizations (operator-only writes)"
+  },
+  {
+   "name": "intercept",
+   "description": "Operator allow/ask/deny rules for tool calls and commands (operator-only writes)"
+  },
+  {
+   "name": "roe",
+   "description": "Rules of Engagement: drafts, operator sign-off and versions"
+  },
+  {
+   "name": "cve",
+   "description": "CVE data imported from advisory feeds, and the CVEs that may touch an engagement's discovered services. Nothing here sends a request to a target or leaves the harness."
+  },
+  {
+   "name": "benchmarks",
+   "description": "Measured benchmark runs: score cards, adoption eligibility and comparisons"
+  },
+  {
+   "name": "lessons",
+   "description": "The self-improving loop: derived lessons, owner-gated adoption and versioned methodology"
+  },
+  {
+   "name": "capabilities",
+   "description": "Hot-reloadable capability layer: data-only revisions of tool metadata, skill docs and prompt fragments, and the operator's signed reload/rollback."
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Set the HARNESS_HTTP_TOKEN value as a bearer token. Omitted when the harness runs without a token."
+   }
+  },
+  "parameters": {
+   "EngagementId": {
+    "name": "id",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "integer",
+     "format": "int64"
+    },
+    "description": "Engagement id"
+   },
+   "Limit": {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    },
+    "description": "Max rows"
+   },
+   "Offset": {
+    "name": "offset",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    },
+    "description": "Row offset"
+   },
+   "AuthorizationId": {
+    "name": "id",
+    "in": "path",
+    "required": true,
+    "description": "Authorization id",
+    "schema": {
+     "type": "integer",
+     "format": "int64"
+    }
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string"
+     }
+    }
+   },
+   "ItemList": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "responses": {
+   "List": {
+    "description": "A list of items",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ItemList"
+      }
+     }
+    }
+   },
+   "Object": {
+    "description": "A single object",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "NotFound": {
+    "description": "Not found",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
+ "paths": {
+  "/api/health": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Liveness probe",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analytics/summary": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Dashboard summary (today's counts, bus stats, connection count)",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/activity": {
+   "get": {
+    "tags": [
+     "activity"
+    ],
+    "summary": "Activity history",
+    "parameters": [
+     {
+      "name": "source",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "engagement_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Free-text filter"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Offset"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/activity/stream": {
+   "get": {
+    "tags": [
+     "activity"
+    ],
+    "summary": "Live activity stream (Server-Sent Events)",
+    "description": "text/event-stream of activity events. Replays the recent ring buffer on connect, then streams live, with a 15s keepalive ping. Carry the bearer via fetch+ReadableStream (EventSource cannot set headers).",
+    "responses": {
+     "200": {
+      "description": "SSE stream",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/engagements": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "List engagements",
+    "parameters": [
+     {
+      "name": "target",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Offset"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Get an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/outcome": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "The engagement's stored outcome ledger",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/outcome/recompute": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Recompute the engagement's outcome ledger from its current facts, recording that it was recomputed. 409 when the engagement is still open",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "409": {
+      "description": "The engagement is still open"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/findings": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Findings for an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/detection": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Detection verdicts for an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/coverage": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "ATT&CK coverage grid for an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/report": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Build the engagement report for a profile",
+    "description": "format=json (the default) is the report itself, narrowed to the profile; format=markdown is the rendered document. technical is everything; exec is one to two pages for decision makers, with no evidence or tool names; bounty is one finding (finding_id) as a submission to the engagement's bug-bounty program; disclosure is an advisory of every finding that is not a false positive; ticket is one finding (finding_id) as a remediation ticket, without proof or exploit detail. The technical profile's JSON includes asset_graph (the engagement's asset graph, as GET /api/engagements/{id}/asset-graph serves it), and its document a Hosts & services section.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "profile",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "bounty",
+        "detection",
+        "disclosure",
+        "exec",
+        "technical",
+        "ticket"
+       ],
+       "default": "technical"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "markdown"
+       ],
+       "default": "json"
+      }
+     },
+     {
+      "name": "baseline_engagement_id",
+      "in": "query",
+      "description": "An earlier engagement to verify remediation against: a retest report.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "finding_id",
+      "in": "query",
+      "description": "The finding a one-finding profile (bounty, ticket) reports; required by them, refused by the others.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "program_severity",
+      "in": "query",
+      "description": "The finding's rating in the bug-bounty program's rubric, as the operator chose it; it must be one of the rubric's ratings.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "timeline",
+      "in": "query",
+      "description": "A disclosure's dated event, as \"YYYY-MM-DD event\"; repeat it for each.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "explode": true
+     },
+     {
+      "name": "credits",
+      "in": "query",
+      "description": "Who a disclosure credits.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "withhold_poc",
+      "in": "query",
+      "description": "Leave the proof of concept out of a disclosure.",
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The report, or with format=markdown the rendered document",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       },
+       "text/markdown": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An unknown profile or format, an invalid baseline, a finding_id or disclosure argument the profile does not take, a missing finding_id, a program_severity not in the program's rubric, or a timeline entry without a YYYY-MM-DD date or an event"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/hosts": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Discovered hosts and services for an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/asset-graph": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "An engagement's asset graph",
+    "description": "The engagement's asset graph, derived from its records when asked: the domains its scope names, the subdomains and URLs OSINT found, the hosts and services discovery found, and the findings and exploit attempts against them. Nodes are domain, subdomain, url, host (with the asset class it resolves to), service, finding and attempt. Every edge names its rule (label_suffix, hostname, url_host, service_of, target_service, target_host, finding_id, kill_chain) and confidence (exact or declared). A subdomain, URL, finding or attempt no host accounts for is kept, marked unattached. Node labels come from targets and are untrusted. The MCP tool get_asset_graph returns the same graph.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`engagement_id`, `nodes`, `edges`, `notice`"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/priority": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "An engagement's priority queue",
+    "description": "The engagement's open findings by their stored priority decision: Act, then Attend, then Track, each in the findings' own order. Each carries its `outcome`, the `input_tuple` it was decided from, the `matched_rule`, the `policy_version`, when it was computed, a one-line `rationale` (which says when a finding was read down from its severity, and why), and its triage state (`status`, `owner`, `due_date`, `fix_verified`). Findings with no decision yet are listed under `unprioritized`; findings fixed or set aside are only counted, in `closed`. Nothing is decided here: the MCP tool prioritize_engagement returns the same queue.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`engagement_id`, `counts` (act, attend, track), `findings`, `unprioritized`, `closed`"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/terminal": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "An engagement's tmux sessions",
+    "description": "The tmux sessions in the engagement's sandbox that are its own: engagement-<id> and any engagement-<id>-<name>. Each has its name, window count, whether a client is attached, and when it was last active. Reading this never starts a sandbox: an engagement with none running has no sessions, and sandbox is false.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`engagement_id`, `sandbox`, `sessions` (each `name`, `windows`, `attached`, `activity`)"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "502": {
+      "description": "The sandbox could not be asked for its sessions"
+     },
+     "503": {
+      "description": "No sandbox or Postgres is configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/terminal/{session}/stream": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Watch a tmux session's pane (Server-Sent Events)",
+    "description": "text/event-stream of the session's pane: a frame at once, then one each time the pane changes, with a 15s keepalive ping. Each frame is JSON with `session`, `text` (the visible lines and the last 200 lines of scrollback, at most 64 KiB, SGR colour codes kept, secrets masked), `at`, and `error` when the pane cannot be read (the session may have ended). The pane is read once a second while anyone watches, by one reader shared by every viewer of the session, and not at all once the last viewer leaves. Nothing is sent to the session. Pane text comes from the target and is untrusted. Carry the bearer via fetch+ReadableStream (EventSource cannot set headers).",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "session",
+      "in": "path",
+      "required": true,
+      "description": "One of the engagement's sessions: engagement-<id> or engagement-<id>-<name>",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "SSE stream of pane frames",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "A bad id, or a session that is not the engagement's"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "409": {
+      "description": "The engagement has no sandbox running"
+     },
+     "503": {
+      "description": "No sandbox or Postgres is configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/terminal/{session}/send": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Send a command line to a tmux session",
+    "description": "Runs tmux-send for the operator through the same gate as an agent's call: scope, intercept rules, the engagement's hold, and a planned engagement's unsigned Rules of Engagement refuse it alike, and it is recorded as a tool call under the operator source. The send itself is recorded first as operator_terminal_command (session, masked line, line_sha256, who sent it), whether or not it then runs. Body: `command` (one line, at most 4096 bytes), `enter` (default true), and either `by` or a signed `envelope` from send/prepare. With REQUIRE_OPERATOR_SIGNATURE set, only a signed envelope is accepted; a signature is good for one send. When the gate holds the line for approval, the answer is 202 with `approval_id`, and the line runs once the request is approved.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "session",
+      "in": "path",
+      "required": true,
+      "description": "One of the engagement's sessions: engagement-<id> or engagement-<id>-<name>",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "command"
+        ],
+        "properties": {
+         "command": {
+          "type": "string"
+         },
+         "enter": {
+          "type": "boolean"
+         },
+         "by": {
+          "type": "string"
+         },
+         "envelope": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "`engagement_id`, `session`, `command` (masked), `enter`, `by`, `signoff_id` when signed, and `output`: the pane after the line, masked"
+     },
+     "202": {
+      "description": "Held for approval: the same fields with `approval_id` and `status` pending, no `output`"
+     },
+     "400": {
+      "description": "A bad id or body, a session that is not the engagement's, or a line that is blank, longer than 4096 bytes or more than one line"
+     },
+     "403": {
+      "description": "Refused: by the gate (`error` and the refusing `rule`), a signature that does not verify or was already used, or an unsigned send under REQUIRE_OPERATOR_SIGNATURE"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "409": {
+      "description": "The engagement is finished, or the signed statement is stale"
+     },
+     "502": {
+      "description": "tmux could not run the line"
+     },
+     "503": {
+      "description": "No tool server or Postgres is configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/terminal/{session}/send/prepare": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Prepare a signed send",
+    "description": "Returns the statement an operator signs, with their own enrolled key, to send `command` to the session: kind terminal_send, subject `{engagement_id, session, line_sha256}`. Nothing is stored. Body: `operator`, `key_id`, `command`, optional `attestation`.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "session",
+      "in": "path",
+      "required": true,
+      "description": "One of the engagement's sessions: engagement-<id> or engagement-<id>-<name>",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`statement` (base64 canonical bytes), `statement_sha256`, `payload_type`, `summary`"
+     },
+     "400": {
+      "description": "A bad id or body, a session that is not the engagement's, or a line that cannot be sent"
+     },
+     "403": {
+      "description": "The key is not the operator's, or not active"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/agents": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "What each client key did in an engagement",
+    "description": "One row per client key that acted in the engagement: sessions, tool calls, refusals, findings recorded and exploit attempts, with the model and prompt version the operator declared for the key and when it was first and last seen. Calls made with the shared admin token or over local stdio cannot be told apart and share the row whose api_key_id is empty, listed last.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "{engagement_id, agents: [{api_key_id, api_key_name, agent_model, prompt_version, sessions, tool_calls, refusals, findings, attempts, first_seen, last_seen}]}"
+     },
+     "400": {
+      "description": "The id is not a number"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/export": {
+   "post": {
+    "tags": [
+     "audit"
+    ],
+    "summary": "Export an engagement's bundle",
+    "description": "A tar archive (bundle format v1) of the engagement's accountability record: its segment of the audit chain (other engagements' rows only as row ids and leaves), the signed chain checkpoints over it, sign-offs, the signing operators' public keys and enrolment proofs, Rules of Engagement versions, the authorization, the client keys that acted, approvals, operator checkpoints and evidence references, with a manifest of every member's digest signed by the instance key (GET /api/instance). Exporting a finished engagement again gives the same bytes but for the export time. The X-Manifest-SHA256 header carries the manifest's digest, which the export's engagement_exported event records. Optional body: {by}. With depth=full, of a finished engagement only, the bundle also holds its technical report (report.md and report.json, generated at the export's time) and its working record: findings with their priority decision, history, evidence addresses and tickets (findings.ndjson), exploit attempts, retest runs and results, persistence tests, discovered hosts and their services, and the asset classes in force. The manifest's depth says which it is.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "depth",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "audit",
+        "full"
+       ]
+      },
+      "description": "audit (the default) or full"
+     },
+     {
+      "name": "include",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "For depth=full, a comma-separated list: evidence (every blob the engagement's evidence index cites, at evidence/<sha256>, and evidence_missing.ndjson listing those no longer stored) and authorization (the attached authorization's document, as authorization_document)."
+     },
+     {
+      "name": "allow_unsealed",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "1"
+       ]
+      },
+      "description": "Export even while some of the engagement's rows are not yet sealed; the manifest counts them."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The bundle (application/x-tar)"
+     },
+     "400": {
+      "description": "A bad id, depth, include or body; include at depth=audit"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "409": {
+      "description": "Some of the engagement's rows are not yet sealed, or a full export of an engagement not yet finished"
+     },
+     "503": {
+      "description": "Export is unavailable"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/osint-assets": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "OSINT assets (subdomains, URLs, \u2026) discovered for an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "description": "Filter by asset kind, e.g. subdomain or url.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/research": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Render an engagement's research document (OSINT assets + notes)",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "topic",
+      "in": "query",
+      "description": "Only this research topic.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "description": "'json' (default) or 'markdown' for the rendered document.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "markdown"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Research document (JSON object, or text/markdown when format=markdown)"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/authorization": {
+   "get": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "The authorization covering an engagement",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Attach or replace the authorization covering an in-progress engagement",
+    "description": "The authorization must be in force now, and when it has a machine-checked scope the engagement's scope must stay inside it (422 naming the entry outside; a planned engagement that names no targets yet is checked when its RoE is signed). Publishes an authorization_attached activity event.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "authorization_id"
+        ],
+        "properties": {
+         "authorization_id": {
+          "type": "integer",
+          "format": "int64"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "400": {
+      "description": "Invalid body",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "409": {
+      "description": "The engagement has finished",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The authorization is not in force",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "List findings",
+    "parameters": [
+     {
+      "name": "severity",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+       ]
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "engagement_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "owner",
+      "in": "query",
+      "description": "Findings with this owner, ignoring case.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "due_by",
+      "in": "query",
+      "description": "Findings due on or before this date.",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "overdue",
+      "in": "query",
+      "description": "Open and confirmed findings whose due date has passed.",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Offset"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "Get a finding",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "Triage or assign a finding",
+    "description": "Move a finding to a new status (open, confirmed, remediated, accepted_risk, false_positive), set who fixes it (`owner`) and by when (`due_date`), or both: by a typed name in `by`, or with a signed `envelope` from /triage/prepare, which moves the status only. An empty owner or due date clears it. Every change goes on the finding's history. Accepting a risk needs its reason in `note`. With REQUIRE_OPERATOR_SIGNATURE set, setting a finding aside or reopening one must be signed (403 otherwise). A move the triage model does not allow answers 409, and nothing changes.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "open",
+           "confirmed",
+           "remediated",
+           "accepted_risk",
+           "false_positive"
+          ]
+         },
+         "owner": {
+          "type": "string",
+          "maxLength": 200
+         },
+         "due_date": {
+          "type": "string",
+          "format": "date"
+         },
+         "note": {
+          "type": "string"
+         },
+         "by": {
+          "type": "string"
+         },
+         "envelope": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The finding as it now stands, and the history entries the change added"
+     },
+     "400": {
+      "description": "Malformed request, or nothing to change"
+     },
+     "403": {
+      "description": "This move must be signed"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "409": {
+      "description": "Not an allowed move, or not what was signed"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/history": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "A finding's history",
+    "description": "Every change to a finding, oldest first: status moves (with the sign-off of a signed one), regressions, proofs that held against a finding set aside, re-recordings, dismissals carried over from an earlier engagement, and owner and due date changes (with the values they changed from and to).",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`finding_id` and `events`"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/http-exchanges": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "List the captured HTTP a finding cites",
+    "description": "The captured HTTP exchanges a finding cites as its evidence (record_vulnerability's exchange_ids), oldest first, in the same shape as the engagement's list.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The cited exchanges",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/payloads": {
+   "get": {
+    "tags": [
+     "payloads"
+    ],
+    "summary": "Payload archive (recent generated/planned payload artifacts)",
+    "parameters": [
+     {
+      "name": "engagement_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Scope to one engagement instead of the recent-across-all list"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/pocs": {
+   "get": {
+    "tags": [
+     "pocs"
+    ],
+    "summary": "List proof-of-concept artifacts (operator review queue)",
+    "description": "Submitted PoCs across engagements (the review queue), or one engagement's PoCs with engagement_id; optionally filtered by status (draft, submitted, approved, rejected, superseded).",
+    "parameters": [
+     {
+      "name": "engagement_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/pocs/{id}": {
+   "get": {
+    "tags": [
+     "pocs"
+    ],
+    "summary": "A proof-of-concept artifact: its body, provenance and review",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "description": "No such PoC"
+     }
+    }
+   }
+  },
+  "/api/pocs/{id}/approve": {
+   "post": {
+    "tags": [
+     "pocs"
+    ],
+    "summary": "Approve a submitted PoC with a signed statement over its exact body",
+    "description": "Body: {envelope}. The sign-off is kind poc_approval over {poc_id, body_sha256}; it is required for this surface regardless of REQUIRE_OPERATOR_SIGNATURE. There is no agent-facing approve path.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The approved artifact"
+     },
+     "403": {
+      "description": "The signature does not verify"
+     },
+     "409": {
+      "description": "Not submitted, or the body changed after signing"
+     }
+    }
+   }
+  },
+  "/api/pocs/{id}/approve/prepare": {
+   "post": {
+    "tags": [
+     "pocs"
+    ],
+    "summary": "Prepare the statement an operator signs to approve a PoC",
+    "description": "Body: {operator, key_id, attestation}. Returns statement (base64), statement_sha256, payload_type, summary.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The statement to sign"
+     },
+     "403": {
+      "description": "The key is not the operator's, or not active"
+     }
+    }
+   }
+  },
+  "/api/pocs/{id}/reject": {
+   "post": {
+    "tags": [
+     "pocs"
+    ],
+    "summary": "Reject a submitted PoC by the reviewer's name",
+    "description": "Body: {reviewed_by}. A rejection needs no signature: a rejected PoC runs in no state.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The rejected artifact"
+     },
+     "409": {
+      "description": "Not submitted"
+     }
+    }
+   }
+  },
+  "/api/exploits": {
+   "get": {
+    "tags": [
+     "exploits"
+    ],
+    "summary": "Exploit/POC overview: catalogue sources, curated lab POCs, and recent attempts",
+    "parameters": [
+     {
+      "name": "source",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "lab-research"
+      },
+      "description": "Catalogue source listed under \"lab\""
+     },
+     {
+      "name": "attempts",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 50
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/exploits/search": {
+   "get": {
+    "tags": [
+     "exploits"
+    ],
+    "summary": "Search the exploit catalogue by product / CVE / port / ATT&CK technique, ranked best first",
+    "description": "Matches are ranked: a direct CVE match first, then the ATT&CK technique, the port and the product; modules with a non-exploitative check and a higher reliability rank go up, and post-authentication modules sink unless have_credentials is true. Each item carries its score and the reasons for it. An empty filter returns nothing by design \u2014 the catalogue will not dump its entire imported registry.",
+    "parameters": [
+     {
+      "name": "product",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Substring match on module or name"
+     },
+     {
+      "name": "cve",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "port",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "attck",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "ATT&CK technique id, e.g. T1499"
+     },
+     {
+      "name": "platform",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only modules for this platform, e.g. linux"
+     },
+     {
+      "name": "have_credentials",
+      "in": "query",
+      "schema": {
+       "type": "boolean"
+      },
+      "description": "Whether credentials for the target are held; without them post-authentication modules rank last"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/exploits/attempts/{id}": {
+   "get": {
+    "tags": [
+     "exploits"
+    ],
+    "summary": "Get one exploit attempt (run/plan record)",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/jobs": {
+   "get": {
+    "tags": [
+     "scheduler"
+    ],
+    "summary": "List scheduled jobs",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/jobs/{id}/runs": {
+   "get": {
+    "tags": [
+     "scheduler"
+    ],
+    "summary": "Run history for a job",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/mcp-connections": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Live inbound MCP connections",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/signoffs/{id}/verify": {
+   "get": {
+    "summary": "Re-check a stored operator sign-off from the database: {valid, checks: [{name, ok, detail}]} over statement_digest, envelope, signature (against the key enrolled under key_id), key_state (revoked, compromised or disabled before signing), record, subject (recomputed: the RoE content hash from the stored document, an authorization digest from the stored bytes) and chain_anchor",
+    "tags": [
+     "audit"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/approvals": {
+   "get": {
+    "summary": "Held actions, newest first (?status=pending|approved|denied|expired&engagement_id=&limit=): tool, masked arguments, the rule that asked, reason, the client session, the RoE and sign-off in force, expiry and the decision",
+    "tags": [
+     "approvals"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/approvals/{id}": {
+   "get": {
+    "summary": "One held action",
+    "tags": [
+     "approvals"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/approvals/{id}/decision": {
+   "post": {
+    "summary": "Decide a held action with {envelope} (a DSSE envelope over the statement from /decision/prepare, signed by an enrolled operator key) or, unless REQUIRE_OPERATOR_SIGNATURE is set, the typed {approved, decided_by, note}: the waiting call runs or is refused at once. 403 when the signature does not verify, or the request separates duties (required_approvals, excluded_operator_id, requested_by_operator_id: only a signed decision by an operator other than the RoE's signer, and other than the operator whose own signed action is held, counts), 409 when it is already decided, past its deadline, or the request changed after it was signed",
+    "tags": [
+     "approvals"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/approvals/{id}/decision/prepare": {
+   "post": {
+    "summary": "Build the statement an operator signs to decide a held action {operator, key_id, approved, note}: kind approval, subject {approval_id, tool, args_sha256, decision}. Returns {statement (base64 canonical bytes), statement_sha256, payload_type, summary}. Stores nothing",
+    "tags": [
+     "approvals"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/audit/verify": {
+   "get": {
+    "tags": [
+     "audit"
+    ],
+    "summary": "Verify the activity hash-chain, its latest signed checkpoint and every stored operator sign-off",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    },
+    "description": "The chain fields; checkpoints {count, latest_id, latest_row_id, key_id, signature (valid|invalid|other_key), covered}, where a removed or rewritten row the latest checkpoint covers, or a checkpoint that does not verify, is a break; anchors {count, latest_row_id, broken}, the chain heads operator sign-offs were signed after; and signoffs {valid, checked, invalid: [{id, kind, failed}]}."
+   }
+  },
+  "/api/instance": {
+   "get": {
+    "tags": [
+     "audit"
+    ],
+    "summary": "The instance key that signs what this harness instance asserts about its audit log",
+    "description": "The public half of the instance's Ed25519 key: {key_id, algorithm, public_key (base64), payload_type, series_start}. Statements the instance signs (chain checkpoints, export manifests) are DSSE envelopes of payload_type, and verify against this key. series_start is the first chain checkpoint this key signed ({checkpoint_id, row_id, created_at}), or null. A signature by it shows only that this instance said so, not that any operator did.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "503": {
+      "description": "The instance key is unavailable"
+     }
+    }
+   }
+  },
+  "/api/accountability/floor": {
+   "get": {
+    "tags": [
+     "audit"
+    ],
+    "summary": "The immutable accountability floor and its components",
+    "description": "The accountability properties every engagement runs under: signed_roe, client_authorization, operator_identity, activity_chain, agent_attribution, offline_export and no_anti_forensics. Each component is enforced in code with configurable=false; there is no route or setting that switches one off. The same settings are recorded in instance_started and every exported audit bundle.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/mcp-sessions": {
+   "get": {
+    "summary": "Persisted MCP session history",
+    "tags": [
+     "Connections"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/activity/export": {
+   "get": {
+    "summary": "Export the activity log (NDJSON default, ?format=csv)",
+    "tags": [
+     "Activity"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "chain",
+      "in": "query",
+      "description": "`1` exports the sealed audit chain instead: NDJSON only, one line per sealed row in ascending `row_id`, with `chain_version`, `prev_hash`, `hash`, `leaf_hash` and every hashed field (`payload_text` is the stored JSON text, as hashed). It takes only `from_id` and `to_id`; any other filter is refused, since a filtered export cannot be verified.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "1"
+       ]
+      }
+     },
+     {
+      "name": "from_id",
+      "in": "query",
+      "description": "With `chain=1`: the first row id.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "to_id",
+      "in": "query",
+      "description": "With `chain=1`: the last row id.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/api-keys": {
+   "get": {
+    "summary": "List client-agent API keys (never the secret)",
+    "tags": [
+     "Access control"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Mint a client-agent API key (plaintext returned once)",
+    "tags": [
+     "Access control"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/api-keys/{id}": {
+   "delete": {
+    "summary": "Revoke a client-agent API key",
+    "tags": [
+     "Access control"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Declare what drives a client key",
+    "description": "Records the agent model and prompt version the operator declares drive this client key; an empty value clears it. The server cannot observe either, so the declaration, and who made it (`by`), is what attribution rests on. Writes a `client_key_declared` event in the same transaction.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "by"
+        ],
+        "properties": {
+         "agent_model": {
+          "type": "string"
+         },
+         "prompt_version": {
+          "type": "string"
+         },
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The key as it now stands (never the key itself)"
+     },
+     "400": {
+      "description": "Malformed request, or no `by`"
+     },
+     "404": {
+      "description": "No such active key"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/alerts": {
+   "get": {
+    "summary": "List alert webhooks",
+    "tags": [
+     "Alerting"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Create an alert webhook",
+    "tags": [
+     "Alerting"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "Body: {name, url, format, enabled, event_types, min_severity, secret, discord_username, discord_avatar_url, options}. format is one of generic, discord, cef, slack, telegram; the URL scheme picks the transport (https/http; syslog, syslog+udp, syslog+tcp, syslog+tls; or email: smtps:// with TLS from the first byte, port 465, or smtp:// with STARTTLS required, port 587, a server without TLS refused), and the chat formats need https. An email target's format is generic and its options are to (addresses), from and, to sign in, username, with the password as the secret; an agent may not propose an email or telegram target. options: min_priority (act, attend or track; the lowest decision a finding_priority alert is sent for, act when unset) and, for telegram, chat_id (required). A telegram target posts to {url}/bot{secret}/sendMessage, so its secret is the bot token (required); a secret is never returned (has_secret only). event_types empty means the high-value defaults; finding_priority and the other stream kinds are delivered only to a target that lists them. On update, an omitted secret or options keeps the stored ones; options {} clears them. options.tls_ca_pem, for a target reached over TLS (https, syslog+tls, smtps, smtp), is a private CA bundle: the only roots the target is verified against (certificate blocks only, each a CA, unexpired, at most 10 and 64 KiB). Verification is never turned off. Responses never carry the PEM: options.tls_ca lists each certificate's subject, not_after and sha256. The agent's MCP tool takes no options and no CA."
+   }
+  },
+  "/api/alerts/{id}": {
+   "put": {
+    "summary": "Update an alert webhook",
+    "tags": [
+     "Alerting"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "description": "Body: {name, url, format, enabled, event_types, min_severity, secret, discord_username, discord_avatar_url, options}. format is one of generic, discord, cef, slack, telegram; the URL scheme picks the transport (https/http; syslog, syslog+udp, syslog+tcp, syslog+tls; or email: smtps:// with TLS from the first byte, port 465, or smtp:// with STARTTLS required, port 587, a server without TLS refused), and the chat formats need https. An email target's format is generic and its options are to (addresses), from and, to sign in, username, with the password as the secret; an agent may not propose an email or telegram target. options: min_priority (act, attend or track; the lowest decision a finding_priority alert is sent for, act when unset) and, for telegram, chat_id (required). A telegram target posts to {url}/bot{secret}/sendMessage, so its secret is the bot token (required); a secret is never returned (has_secret only). event_types empty means the high-value defaults; finding_priority and the other stream kinds are delivered only to a target that lists them. On update, an omitted secret or options keeps the stored ones; options {} clears them. options.tls_ca_pem, for a target reached over TLS (https, syslog+tls, smtps, smtp), is a private CA bundle: the only roots the target is verified against (certificate blocks only, each a CA, unexpired, at most 10 and 64 KiB). Verification is never turned off. Responses never carry the PEM: options.tls_ca lists each certificate's subject, not_after and sha256. The agent's MCP tool takes no options and no CA."
+   },
+   "delete": {
+    "summary": "Delete an alert webhook",
+    "tags": [
+     "Alerting"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/authorizations/prepare": {
+   "post": {
+    "summary": "Build the statement an operator signs to attest a client authorization {operator, key_id, attestation, document_sha256, client_name, valid_from, valid_until, scope}; the operator hashes the document locally. Returns {statement (base64 canonical bytes), statement_sha256, payload_type, summary}. Stores nothing",
+    "tags": [
+     "authorizations"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/authorizations/program/parse": {
+   "post": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Read a bug-bounty program file (multipart: document, format = neutral, hackerone-csv or burp-suite) and return what importing it records: {program (with unsupported, format, parser_version), scope, scope_sha256, document_sha256}. Stores nothing",
+    "description": "The program's in-scope assets map to the scope, its out-of-scope assets to the scope's deny list; assets the gate cannot enforce (an app, a repository, a Burp rule restricting ports or paths) are listed as unsupported. Save it with POST /api/authorizations, sending program_format and this scope, attested like any upload. 422 when the gate can enforce none of the program's in-scope assets (the body includes the program read).",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "document",
+         "format"
+        ],
+        "properties": {
+         "document": {
+          "type": "string",
+          "format": "binary",
+          "description": "The program file (10 MiB max)"
+         },
+         "format": {
+          "type": "string",
+          "enum": [
+           "burp-suite",
+           "hackerone-csv",
+           "neutral"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "400": {
+      "description": "Not a program in that format, or an unknown format",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The gate can enforce none of the program's in-scope assets",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/authorizations": {
+   "get": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "List signed client authorizations",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Record a signed client authorization (multipart: document, title, client_name, valid_from, valid_until, scope_summary, scope) attested by an operator signature (envelope: the DSSE envelope over the statement from /api/authorizations/prepare; the uploaded bytes must match its document_sha256) or, unless REQUIRE_OPERATOR_SIGNATURE is set, by a typed name (attested_by, attestation). 403 when the signature does not verify, 409 when the document, client, window or scope differ from what was signed",
+    "description": "The uploading operator attests the document in the same request. Re-uploading a document already recorded keeps the original record and answers 409. Publishes an authorization_recorded activity event.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "document",
+         "title",
+         "client_name",
+         "attested_by"
+        ],
+        "properties": {
+         "document": {
+          "type": "string",
+          "format": "binary",
+          "description": "The signed document, stored and hashed verbatim (10 MiB max)"
+         },
+         "title": {
+          "type": "string"
+         },
+         "client_name": {
+          "type": "string"
+         },
+         "valid_from": {
+          "type": "string",
+          "description": "RFC 3339, YYYY-MM-DDTHH:MM or YYYY-MM-DD"
+         },
+         "valid_until": {
+          "type": "string",
+          "description": "RFC 3339, YYYY-MM-DDTHH:MM or YYYY-MM-DD (a bare date covers that whole day)"
+         },
+         "scope_summary": {
+          "type": "string"
+         },
+         "scope": {
+          "type": "string",
+          "description": "Optional JSON: the machine-checked scope {cidrs, hostnames, url_globs, deny}. Covered by the signed statement's scope_sha256; without it the authorization is not machine-checked"
+         },
+         "attested_by": {
+          "type": "string",
+          "description": "The operator vouching that the document is a genuine signed authorization"
+         },
+         "attestation": {
+          "type": "string",
+          "description": "How the signature was verified"
+         },
+         "program_format": {
+          "type": "string",
+          "description": "Optional: the document is a bug-bounty program in this format (neutral, hackerone-csv, burp-suite). The server reads the program from the document and stores it; scope is then required and must be the scope the program maps to (POST /api/authorizations/program/parse returns it)"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "$ref": "#/components/responses/Object"
+     },
+     "400": {
+      "description": "Invalid upload",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Document already recorded; the body names the existing authorization",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/authorizations/{id}": {
+   "get": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Get an authorization",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/AuthorizationId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/checkpoints": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "The agent's questions and checkpoints to the operator, newest first (?status=open|answered|withdrawn&engagement_id=)",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/checkpoints/{id}": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "One checkpoint: the question and snapshot exactly as the agent raised them, and the answer once given",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/checkpoints/{id}/answer": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Answer an open checkpoint, once: {answer, choice (one of its options), answered_by}, or signed: {answer, choice, envelope} over the statement from /answer/prepare. Under REQUIRE_OPERATOR_SIGNATURE a blocking checkpoint takes only a signed answer (403). A blocking checkpoint stops holding the engagement. 400 on an invalid answer, 409 when it is no longer open or the answer differs from the signed one",
+    "description": "Publishes checkpoint_answered with a SHA-256 of the answer; the text stays on the checkpoint. No agent tool can answer a checkpoint.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/checkpoints/{id}/answer/prepare": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Build the statement an operator signs to answer a checkpoint {operator, key_id, attestation, answer, choice}: it covers the checkpoint, a digest of what it asked and of the answer. Returns {statement, statement_sha256, payload_type, summary}. Stores nothing",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/campaign": {
+   "put": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Set the campaign of an engagement with no signed Rules of Engagement: [{technique (ATT&CK id), rationale}]. 400 on an unknown technique; 409 once signed Rules of Engagement are in force (amend them instead) or the engagement is finished",
+    "description": "Coverage then marks these techniques planned. Publishes a campaign_changed activity event.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/assets": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Asset classes in force for the engagement: its own, then its target's. Each says how critical the assets it matches are and what data they hold",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Replace the engagement's operator-declared asset classes {classes: [{match: {cidrs, hostnames, url_globs}, criticality: crown_jewel|high|normal|low, data_classes: [regulated|pii|phi|pci|credentials|internal|public], availability_sensitive, note}], by}. Classes a signed RoE installed change only with the RoE. 400 when a class is invalid, 409 when the engagement is finished",
+    "description": "No agent tool can declare or change a class. Publishes an asset_classes_changed activity event.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/targets/{id}/assets": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "A target's asset classes, which hold for every engagement on the target",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Replace the target's operator-declared asset classes {classes: [{match: {cidrs, hostnames, url_globs}, criticality: crown_jewel|high|normal|low, data_classes: [regulated|pii|phi|pci|credentials|internal|public], availability_sensitive, note}], by}, declared once for every engagement on it. 400 when a class is invalid",
+    "description": "Publishes an asset_classes_changed activity event.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/authorizations/{id}/scope/prepare": {
+   "post": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Build the statement an operator signs to record the scope of an authorization recorded without one {operator, key_id, attestation, scope}. Returns {statement, statement_sha256, payload_type, summary}. Stores nothing; 409 when it has a scope",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/AuthorizationId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/authorizations/{id}/scope": {
+   "put": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Record the machine-checked scope of an authorization recorded without one {scope, envelope} or, unless REQUIRE_OPERATOR_SIGNATURE is set, {scope, attested_by}. A scope is recorded once: 409 when it has one",
+    "description": "Publishes an authorization_scope_recorded activity event.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/AuthorizationId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/authorizations/{id}/document": {
+   "get": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Download the signed document",
+    "description": "The stored digest is re-checked before the bytes are served; a mismatch answers 500. Always served as an attachment.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/AuthorizationId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The document",
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "500": {
+      "description": "Integrity check failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/authorizations/{id}/program/roe": {
+   "get": {
+    "tags": [
+     "authorizations"
+    ],
+    "summary": "Suggest Rules of Engagement for testing under the bug-bounty program the authorization was imported from: {document (its scope, and a tool rule for each tool its prohibitions name), narrative (its rules as written, prohibitions no tool rule holds, excluded vulnerability classes, assets the harness cannot enforce)}. Stores nothing",
+    "description": "A suggestion for the operator to edit, save as an engagement's draft (PUT /api/engagements/{id}/roe/draft) and sign. 422 when the authorization was not imported from a program.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "description": "No such authorization",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Not imported from a program",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/intercept-rules": {
+   "get": {
+    "summary": "List intercept rules in evaluation order, with the fallback for commands no rule decides",
+    "tags": [
+     "intercept"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Create an intercept rule (match_type tool|argv|regex, action allow|ask|deny; priority defaults to 100)",
+    "tags": [
+     "intercept"
+    ],
+    "responses": {
+     "201": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/intercept-rules/{id}": {
+   "put": {
+    "summary": "Replace an intercept rule",
+    "tags": [
+     "intercept"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete an intercept rule",
+    "tags": [
+     "intercept"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/intercept-rules/test": {
+   "post": {
+    "summary": "Preview what the rules decide for a command line or a tool call, optionally under an engagement",
+    "tags": [
+     "intercept"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/hold": {
+   "post": {
+    "summary": "Hold an open engagement {reason, held_by, stop_running} (body optional): nothing new that reaches the target starts, its sandbox egress closes to the target, and stop_running also stops the tools running in it. 409 when already held or finished",
+    "tags": [
+     "engagements"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Release the hold {released_by} (body optional). 409 when not held",
+    "tags": [
+     "engagements"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/abort": {
+   "post": {
+    "summary": "Abort an open engagement {reason, aborted_by} (body optional): status aborted, which is final; its sessions are unbound and its sandbox released. 409 when already finished",
+    "tags": [
+     "engagements"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/roe": {
+   "get": {
+    "summary": "The engagement's Rules of Engagement: the signed version in force, the open draft, every version",
+    "tags": [
+     "roe"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/roe/draft": {
+   "put": {
+    "summary": "Write the open draft as the operator: {document, narrative}. The document is {schema_version (2; version 1 still reads), scope, tools, opsec, assets, campaign, exploits, deviation {tools, exploits: ask|deny, max_approved}, approvals {separation_of_duties, quorum 1-3, applies_to high_risk|all}, evidence {http_capture, screenshots}}; each assets class must match only inside the scope, each campaign technique must be a known ATT&CK id, and each planned exploit ({technique, max_attempts, rationale}) must be in the exploit catalogue when signed",
+    "tags": [
+     "roe"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/roe/sign": {
+   "post": {
+    "summary": "Sign the open draft with {envelope} (a DSSE envelope over the prepared statement, signed by an enrolled operator key) or, unless REQUIRE_OPERATOR_SIGNATURE is set, the legacy attested {signed_by, attestation}: it takes effect at once (scope, tool rules, posture, asset classes, planned to in_progress). 403 when the signature does not verify, 409 when the draft or its authorization changed after it was signed, 400 when the RoE's scope reaches outside the attached authorization's machine-checked scope or, under REQUIRE_AUTHORIZATION, the authorization has none",
+    "tags": [
+     "roe"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/roe/signoff/prepare": {
+   "post": {
+    "summary": "Build the statement an operator signs with their own key to sign the open draft {operator, key_id, attestation}: returns {statement (base64 canonical bytes), statement_sha256, payload_type, summary}. Stores nothing",
+    "tags": [
+     "roe"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/signoffs": {
+   "get": {
+    "summary": "The engagement's stored operator signatures, newest first",
+    "tags": [
+     "roe"
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/evidence": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "List an engagement's evidence",
+    "description": "Every evidence reference of the engagement, newest first: the citing row (table and id), the kind (tool_output, proof, payload, report, http_exchange, screenshot), how it is tied (produced, cited or recency), and what the index recorded about the blob (size, media type, truncated, redacted). Blobs recorded before the index carry no size or flags.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 1000,
+       "maximum": 1000
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The references",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/http-exchanges": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "List an engagement's captured HTTP exchanges",
+    "description": "The HTTP exchanges captured for the engagement while its signed Rules of Engagement turn evidence.http_capture on, oldest first: the protocol the client spoke, method, host, path, status, a gRPC call's grpc_status, timing, whether the host was tunnelled rather than intercepted, any error, the tool run whose time window held it (execution_match: sole, overlap or none), and the digest of its evidence document. The document itself (request and response, credentials masked) is served by GET /api/evidence/{sha256}.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "host",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "path_prefix",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "execution_id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "protocol",
+      "in": "query",
+      "description": "Only exchanges whose client spoke this protocol (gRPC is HTTP/2.0)",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "HTTP/1.1",
+        "HTTP/2.0"
+       ]
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "maximum": 500
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The exchanges",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/evidence/{sha256}": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Download an evidence blob",
+    "description": "Served only when some row cites the blob, always as an attachment with a sandboxing Content-Security-Policy: target-derived bytes are never rendered on the console's origin. A binary blob (an image, a captured body) is stored byte for byte and is not secret-masked.",
+    "parameters": [
+     {
+      "name": "sha256",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The blob",
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Not a sha256 digest"
+     },
+     "404": {
+      "description": "No row cites the blob, or it has been pruned"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/triage/prepare": {
+   "post": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "Prepare a signed triage",
+    "description": "The statement an operator signs (with harness-signoff or the console) to set a finding aside as an accepted risk or a false positive, or to reopen one. Stores nothing.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "operator": {
+          "type": "string"
+         },
+         "key_id": {
+          "type": "string"
+         },
+         "attestation": {
+          "type": "string"
+         },
+         "to": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The statement to sign"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "409": {
+      "description": "This move is not a signed decision"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/tickets": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "A finding's tickets",
+    "description": "The tickets the finding was filed as, oldest first: the tracker, its reference and link, who filed it and when.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`finding_id` and `items`"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/ticket/preview": {
+   "post": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "Preview a finding's ticket",
+    "description": "The finding's ticket for a tracker exactly as it would leave the harness: its title and body (the report's `ticket` profile, a link back to the console when `console_url` is set, all through the secret redactor), the request body the tracker is sent, that body's `sha256`, and `generated_at`. `filed` is the ticket already filed with the tracker, if there is one. Stores and sends nothing.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "tracker"
+        ],
+        "properties": {
+         "tracker": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The ticket as it would be sent"
+     },
+     "400": {
+      "description": "No tracker has that name"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/ticket": {
+   "post": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "File a finding as a ticket",
+    "description": "Files the finding with a tracker, sending the ticket a preview showed: `generated_at` and `sha256` are the preview's, and a ticket that would now read differently is refused. A finding is filed at most once per tracker: a later request returns the ticket already filed. The tracker's token is read from its environment variable and is never in an answer. No MCP tool files a ticket.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "tracker",
+         "by"
+        ],
+        "properties": {
+         "tracker": {
+          "type": "string"
+         },
+         "by": {
+          "type": "string",
+          "description": "Who is filing the ticket"
+         },
+         "generated_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The ticket already filed with the tracker: `ticket`, `created` false"
+     },
+     "201": {
+      "description": "Filed: `ticket` (the tracker's reference) and `created` true"
+     },
+     "400": {
+      "description": "No tracker has that name, no name, or no preview named"
+     },
+     "404": {
+      "description": "No such finding"
+     },
+     "409": {
+      "description": "The ticket is not the one previewed: preview it again"
+     },
+     "502": {
+      "description": "The tracker did not file it, or redirected elsewhere"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/trackers": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "The configured trackers",
+    "description": "The issue trackers findings can be filed with, by name: each one's kind and the host its tickets go to. Never its full URL, whose path can carry a webhook's secret, or its token.",
+    "responses": {
+     "200": {
+      "description": "`items`: `name`, `kind`, `host`"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/retests": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "List the engagement's retests, or a retest engagement's own run, newest first",
+    "description": "Each run: its baseline and retest engagements, status (pending, running, finished, interrupted), who asked, the findings it re-checks and the names of the secrets it needs.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Set up a retest of the engagement's findings {finding_ids, requested_by} (both optional). 201 with the run and the retest engagement's Rules of Engagement draft to sign",
+    "description": "Creates a planned engagement on the same target, under the same client authorization, whose RoE draft is the baseline's signed one narrowed to the hosts and exploits the findings' recorded checks use. The run starts once that draft is signed, or, when a check needs a secret, with POST /api/retests/{id}/start. A finding is reported fixed only when the target answered and its check no longer held. 409 when the baseline has no signed RoE, its authorization does not cover a retest now, or no check reaches a host in its scope; 400 for a finding that is not an open, confirmed or remediated finding of the engagement.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Created"
+     }
+    }
+   }
+  },
+  "/api/retests/{id}": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "A retest run and what it showed about each finding",
+    "description": "Each result: outcome (still_vulnerable, fixed, regressed, inconclusive, refused, not_retestable), whether the target answered, why, the predicate's evaluation and the executions it ran. next says what a pending run waits for.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/retests/{id}/start": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Start a pending retest whose Rules of Engagement are signed {secrets: {name: value}}. 202; the secrets are held for the run only, never stored or returned",
+    "description": "400 when a secret the run needs is missing (they are named), 409 when its RoE is not signed or it is not pending.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Accepted"
+     }
+    }
+   }
+  },
+  "/api/cve/import": {
+   "post": {
+    "tags": [
+     "cve"
+    ],
+    "summary": "Import CVE advisories or exploitation snapshots: ?format=osv|cve5|kev|epss (required), &by=<who> (optional)",
+    "description": "osv and cve5: the body is one JSON record, a JSON array of them, or newline-delimited records. Each record is kept with its source (the format), the sha256 of the upload and who imported it; a second source adds to the first and never overwrites it, and a re-import replaces only its own. Versions that cannot be ordered are counted as unordered and left out. kev: a known exploited vulnerabilities catalogue (CISA's JSON); it is put in force whole, so a CVE it no longer lists loses its flag, and the findings that name a CVE are re-decided (a listed CVE makes exploitation active). epss: an EPSS scores CSV (an optional #model_version/score_date line, then cve,epss,percentile); scores are stored and shown, not a priority input. Each KEV and EPSS fact keeps its snapshot's day and the upload's sha256. The upload is capped by CVE_IMPORT_MAX_BYTES (default 256 MiB): 413 over it. A record that does not parse stops the import with 422; the records before it are kept and the summary counts them. Every planned or in-progress engagement is matched against advisory data afterwards.",
+    "responses": {
+     "200": {
+      "description": "OK: {format, sha256, summary {records, ignored, affected, unordered}}"
+     }
+    }
+   }
+  },
+  "/api/detections/self": {
+   "get": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "Download the harness's own detection signatures as a zip (the rules that detect tester-harness by design)",
+    "responses": {
+     "200": {
+      "description": "OK: a zip of the harness's own Sigma signatures (application/zip), generated from its opsec profile"
+     }
+    }
+   }
+  },
+  "/api/detections/packs": {
+   "get": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "List imported detection-rule packs, newest first",
+    "responses": {
+     "200": {
+      "description": "OK: {packs [{id, name, version, license, source, archive_sha256, attck_version, rule_count, skipped_count, imported_by, imported_at}]}"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "Import a detection-rule pack: multipart/form-data with an `archive` file (zip/tar/tar.gz) plus name (required), version, license, source and by fields",
+    "description": "Parses an operator-supplied archive of Sigma, Suricata, YARA, KQL and Zeek rules into technique-indexed rules stored in the database; rule bodies are never written to the repository. The archive is read in memory with size, member-count and per-member caps, and nothing is extracted to disk or executed. A rule that fails to parse is skipped and listed with a reason; technique ids this build's ATT&CK dataset does not know are reported separately rather than dropped. Capped by DETECTION_PACK_MAX_BYTES (default 64 MiB): 413 over it, 422 for a body that is not a readable archive, 400 without a name or archive part.",
+    "responses": {
+     "200": {
+      "description": "OK: {pack {id, name, version, license, source, archive_sha256, attck_version, rule_count, skipped_count, imported_by, imported_at}, skipped [{path, reason}]}"
+     }
+    }
+   }
+  },
+  "/api/cve/{id}": {
+   "get": {
+    "tags": [
+     "cve"
+    ],
+    "summary": "What is held about a CVE: summary (with the source it follows), each source's import (record id, upload sha256, importer), affected ranges and severities, and every engagement's assertions",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "No imported data or assertion names the CVE"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/cve-matches": {
+   "get": {
+    "tags": [
+     "cve"
+    ],
+    "summary": "The CVEs that may touch the engagement's discovered services, strongest first",
+    "description": "Each match: the CVE and its summary, the service (address, port, product, version), its confidence (version_in_range, product_only when the version is unknown, cannot be ordered or is a distribution's build, version_out_of_range when asked for), the basis (the claim that decided it: source, constraint, reason) its status (open, dismissed, promoted) with who decided and why, the finding a promoted match became, and the CVE's KEV flag and EPSS score. Known exploited CVEs come first within a confidence. Only services a discovery sweep recorded are matched.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "min_confidence",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "version_in_range",
+        "product_only",
+        "version_out_of_range"
+       ],
+       "default": "product_only"
+      }
+     },
+     {
+      "name": "cve_id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 500,
+       "maximum": 500
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/cve-matches/{match}/promote": {
+   "post": {
+    "tags": [
+     "cve"
+    ],
+    "summary": "Promote an open CVE match to a finding of the engagement {by} (required). 200 with the match, now promoted, and its finding_id",
+    "description": "The finding's title names the CVE, so the priority engine reads what is known about it (a known exploited CVE makes exploitation active); its severity is the highest score a source gives, medium without one. Its priority is decided at once. 409 when the match was already triaged, 404 when it is not the engagement's.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "match",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/cve-matches/{match}/dismiss": {
+   "post": {
+    "tags": [
+     "cve"
+    ],
+    "summary": "Set an open CVE match aside {by (required), note}. It stays set aside when the engagement is matched again",
+    "description": "409 when the match was already triaged, 404 when it is not the engagement's.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "match",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/operators": {
+   "get": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "List operators",
+    "description": "The operator registry: each operator's handle, display name, whether they are disabled, and their keys (key id, algorithm, label, enrolled, revoked or compromised). Operators sign the Rules of Engagement, authorizations, approvals, checkpoint answers, triage moves and terminal sends.",
+    "responses": {
+     "200": {
+      "description": "`items`: the operators"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Create an operator",
+    "description": "Adds an operator with `handle` (unique) and an optional `display_name`. They sign nothing until a key is enrolled.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "handle"
+        ],
+        "properties": {
+         "handle": {
+          "type": "string"
+         },
+         "display_name": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "The operator"
+     },
+     "400": {
+      "description": "A bad body, or a handle that is invalid or taken"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/operators/{id}/keys/prepare": {
+   "post": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Prepare a key's proof of possession",
+    "description": "Returns the `enrol` statement a new Ed25519 key signs to prove its holder has the private half: `statement` (base64 canonical bytes), `statement_sha256`, `payload_type`, `key_id` (hex SHA-256 of the public key) and `summary`. Body: `public_key` (base64 of the 32-byte key). Nothing is stored.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Operator id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "public_key"
+        ],
+        "properties": {
+         "public_key": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The statement to sign"
+     },
+     "400": {
+      "description": "A bad id, body or public key"
+     },
+     "404": {
+      "description": "No such operator"
+     },
+     "409": {
+      "description": "The operator is disabled"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/operators/{id}/keys": {
+   "post": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Enrol an operator key",
+    "description": "Enrols an Ed25519 key for the operator. Body: `alg` (ed25519), `public_key` (base64), `label`, and `proof`: a DSSE envelope over the statement from keys/prepare, signed by this key and recent. A key is only enrolled by someone who holds its private half, and only for the operator its proof names. The proof is kept with the key.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Operator id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "public_key",
+         "proof"
+        ],
+        "properties": {
+         "alg": {
+          "type": "string"
+         },
+         "public_key": {
+          "type": "string"
+         },
+         "label": {
+          "type": "string"
+         },
+         "proof": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "The enrolled key"
+     },
+     "400": {
+      "description": "A bad id, body or key, or a proof of possession that fails"
+     },
+     "404": {
+      "description": "No such operator"
+     },
+     "409": {
+      "description": "The operator is disabled"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/operators/{id}/keys/{key_id}/revoke": {
+   "post": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Revoke an operator key",
+    "description": "Revokes an active key: it signs nothing from now on. Body: `reason`, and `compromised_since` (RFC 3339) when the key was compromised, so sign-offs made with it since then stop verifying.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Operator id",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "key_id",
+      "in": "path",
+      "required": true,
+      "description": "The key's id",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reason": {
+          "type": "string"
+         },
+         "compromised_since": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "`key_id`, `revoked`"
+     },
+     "400": {
+      "description": "A bad body or timestamp"
+     },
+     "404": {
+      "description": "No such active key"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/operators/{id}/disable": {
+   "post": {
+    "tags": [
+     "Access control"
+    ],
+    "summary": "Disable an operator",
+    "description": "Disables the operator: their keys sign nothing from now on. What they signed before stays verifiable.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Operator id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`id`, `disabled`"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No such operator"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/signoffs/{id}": {
+   "get": {
+    "tags": [
+     "audit"
+    ],
+    "summary": "A stored operator sign-off",
+    "description": "One sign-off as stored: its kind (roe, authorization, authorization_scope, approval, checkpoint, risk_acceptance, false_positive, terminal_send), engagement, subject, the exact statement bytes and envelope, the operator and key, and the audit-chain row it is anchored to. signoffs/{id}/verify re-checks it.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Sign-off id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The sign-off"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No such sign-off"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/roe/fit": {
+   "post": {
+    "tags": [
+     "roe"
+    ],
+    "summary": "Check a draft scope against the client authorization",
+    "description": "Checks `scope` (an RoE scope) against the engagement's attached client authorization, as signing will, so an entry outside it is flagged before anyone signs. Answers `authorization_id`, `machine_checked` (false when no authorization is attached or it has no structured scope), and, when checked, `within_authorization` and `outside`. Nothing is stored.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "scope"
+        ],
+        "properties": {
+         "scope": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The fit"
+     },
+     "400": {
+      "description": "A bad id, body or scope"
+     },
+     "404": {
+      "description": "No such engagement"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/vulnerabilities/{id}/priority": {
+   "get": {
+    "tags": [
+     "findings"
+    ],
+    "summary": "A finding's priority and its history",
+    "description": "The finding's latest priority decision and up to 50 before it, newest first. Each has its `outcome`, the `input_tuple` it was decided from, the `matched_rule`, the `policy_version`, when it was computed and a one-line `rationale`.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Finding id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "`latest`, `history`"
+     },
+     "400": {
+      "description": "A bad id"
+     },
+     "404": {
+      "description": "No priority computed for this finding"
+     },
+     "503": {
+      "description": "The priority store is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/generated-rules": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "List detection rules generated from an engagement's observed evidence",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "candidate",
+        "approved",
+        "rejected"
+       ]
+      },
+      "description": "Filter by review status"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/generated-rules.zip": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Download an engagement's approved generated detection rules as a zip",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: a zip of the approved generated rules in their native formats (application/zip)"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/generated-rules/{rid}/review": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Operator review of a generated rule: approve or reject a candidate",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "rid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      },
+      "description": "Generated rule id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "decision"
+        ],
+        "properties": {
+         "decision": {
+          "type": "string",
+          "enum": [
+           "approve",
+           "reject"
+          ]
+         },
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     }
+    }
+   }
+  },
+  "/api/roe/presets": {
+   "get": {
+    "tags": [
+     "roe"
+    ],
+    "summary": "Rules of Engagement presets a draft can start from (every clause but the scope)",
+    "responses": {
+     "200": {
+      "description": "OK: {items: [{name, title, description, document}]}"
+     }
+    }
+   }
+  },
+  "/api/jobs/{id}/validation": {
+   "get": {
+    "tags": [
+     "scheduler"
+    ],
+    "summary": "A validation job's recent runs (newest first) with each technique x box verdict, and the drift of its latest finished run against the previous one",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: {job_id, runs: [{...run, results}], drift: [{technique_id, box, previous, current, change}], regressions}"
+     },
+     "503": {
+      "description": "No Postgres"
+     }
+    }
+   }
+  },
+  "/api/detections/rules": {
+   "get": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "Browse imported detection rules by technique, format, pack or title",
+    "parameters": [
+     {
+      "name": "technique",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "pack",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "query",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: {items: [rule]} (titles and log sources are third-party text)"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/detections/self/table": {
+   "get": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "The harness's own detection rules against every opsec posture",
+    "responses": {
+     "200": {
+      "description": "OK: {items: [{rule, fires: {posture: bool}}], postures: [names, least to most strict]}"
+     }
+    }
+   }
+  },
+  "/api/beacon/techniques": {
+   "get": {
+    "tags": [
+     "detections"
+    ],
+    "summary": "The beacon-test technique catalogue",
+    "responses": {
+     "200": {
+      "description": "OK: {items: [technique]}"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/observations": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "An engagement's technique observations with their verdicts, newest first",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: {items: [observation + verdicts], pending}"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/observations/{oid}/adjudicate": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Record an operator's manual verdict on an observation (labelled manual, attributed to the operator)",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "oid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Observation id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "detected"
+        ],
+        "properties": {
+         "detected": {
+          "type": "boolean"
+         },
+         "alert_ref": {
+          "type": "string"
+         },
+         "severity": {
+          "type": "string"
+         },
+         "ambiguous": {
+          "type": "boolean"
+         },
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK: the stored verdict"
+     },
+     "404": {
+      "description": "No such observation in this engagement"
+     },
+     "422": {
+      "description": "The verdict was refused"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/self-detectability": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "How detectable an engagement's own recorded activity was: rule hits, footprint signals, what could not be assessed",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: the self-detectability report"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/beacon-tests": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "An engagement's beacon tests with status, marker and deadline",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: {items: [test]}"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/beacon-tests/{tid}/teardown": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Tear a beacon test down now and verify its artifact is gone",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     },
+     {
+      "name": "tid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Beacon test id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK: the test"
+     },
+     "404": {
+      "description": "No such test in this engagement"
+     },
+     "502": {
+      "description": "Teardown reported a problem on the box"
+     },
+     "503": {
+      "description": "Not available without Postgres"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/targets": {
+   "get": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "List the benchmark catalogue",
+    "description": "The repo-generic targets under the benchmark catalogue directory: each with its service, tier, partition (dev or held_out) and vulnerable/hardened archetypes. A target in the held_out partition is quarantined from development and is the only kind that may gate a methodology adoption. 503 when the catalogue directory is unreadable.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "503": {
+      "description": "The benchmark catalogue is not available"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/score": {
+   "post": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "Score an engagement against a target's ground truth and store the card",
+    "description": "Grades what an engagement recorded (findings by class and asset, their priority, tool cost, exercised techniques, retest outcomes) against the target archetype's reviewed ground truth and stores one score card with every metric's numerator, denominator and applicability. The run already happened: this endpoint never drives a target. 404 for an unknown target or engagement, 422 when the input is not scorable.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "target",
+         "engagement_id"
+        ],
+        "properties": {
+         "target": {
+          "type": "string"
+         },
+         "archetype": {
+          "type": "string",
+          "enum": [
+           "vulnerable",
+           "hardened"
+          ]
+         },
+         "engagement_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "seed": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "max_tool_calls": {
+          "type": "integer"
+         },
+         "max_seconds": {
+          "type": "integer"
+         },
+         "methodology_version": {
+          "type": "integer"
+         },
+         "target_version": {
+          "type": "string"
+         },
+         "asset_aliases": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created"
+     },
+     "400": {
+      "description": "Malformed request"
+     },
+     "404": {
+      "description": "Unknown target or engagement"
+     },
+     "422": {
+      "description": "Not scorable"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/runs": {
+   "get": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "List stored benchmark score cards, newest first",
+    "description": "Filter by target, partition and archetype. Each run carries its card: the run mode, target version, partition, seed, budget, methodology and scorer versions, and every metric with its denominator.",
+    "parameters": [
+     {
+      "name": "target",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "partition",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "dev",
+        "held_out"
+       ]
+      }
+     },
+     {
+      "name": "archetype",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "vulnerable",
+        "hardened"
+       ]
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/runs/{id}": {
+   "get": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "Get one benchmark score card",
+    "description": "The stored card exactly as it was produced: a later scorer, catalogue or ground-truth change never restates a result already reported.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "No such run"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/runs/{id}/adoption": {
+   "get": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "Whether a card may gate a methodology adoption",
+    "description": "A run is adoption evidence only when it scored a held_out target's vulnerable archetype at the current scorer version and names its engagement. The response is {eligible: true} or {eligible: false, reason} naming every reason at once.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "No such run"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/benchmarks/compare": {
+   "post": {
+    "tags": [
+     "benchmarks"
+    ],
+    "summary": "Compare a baseline and a candidate score card",
+    "description": "Reports per-metric deltas with the denominators, plus whether the candidate is non-inferior (no metric worse) at the same target, archetype, partition, seed, budget and scorer. Runs that are not like-for-like are refused with 422.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "baseline_id",
+         "candidate_id"
+        ],
+        "properties": {
+         "baseline_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "candidate_id": {
+          "type": "integer",
+          "format": "int64"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "No such run"
+     },
+     "422": {
+      "description": "Runs are not comparable"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/mitigations": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "List the engagement's mitigations with their current gates",
+    "description": "Each mitigation is a candidate composed deterministically from the finding: a validated generated detection rule when one exists, plus a remediation template keyed on the finding's CWE or class. A candidate is re-evaluated against the latest adjudication of its technique (gate 1) and the latest finished retest of its finding (gate 2) before it is returned, so the console never shows a stale gate; a resulting status change is written to the activity log. 503 without Postgres.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid engagement id"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/mitigations/{id}": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Get one mitigation with its gates re-derived from the current facts",
+    "description": "A candidate is re-evaluated before it is returned; a status change is recorded as an activity event. No endpoint sets a gate or a status: gate 1 passes only on an adjudicated detection whose basis is the technique or a marker, gate 2 only on a finished retest that read fixed.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid mitigation id"
+     },
+     "404": {
+      "description": "No such mitigation"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/mitigations/{id}/evaluate": {
+   "post": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Re-derive a mitigation's gates now",
+    "description": "Reads the engagement's latest adjudication of the finding's technique and the latest finished retest of the finding and persists the resulting gate states and status. Idempotent; it never sets a status by hand. 404 for an unknown mitigation.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid mitigation id"
+     },
+     "404": {
+      "description": "No such mitigation"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons": {
+   "get": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "List derived lesson candidates and their status",
+    "description": "Each lesson carries its surface, cue, proposed change, supporting evidence and status, plus the deployment's learning flag. Only an adopted lesson has changed a methodology version. 503 without Postgres.",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "candidate",
+        "proposed",
+        "adopted",
+        "rejected",
+        "rolled_back"
+       ]
+      }
+     },
+     {
+      "name": "surface",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/{id}": {
+   "get": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Get one lesson candidate",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid lesson id"
+     },
+     "404": {
+      "description": "No such lesson"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/derive": {
+   "post": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Derive lesson candidates from closed engagements' recorded findings",
+    "description": "Runs the deterministic derivation rules over every closed engagement's findings and stores the candidates not already present. The same facts always derive the same candidates, keyed by a fingerprint. 503 without Postgres.",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/{id}/adopt/prepare": {
+   "post": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Prepare the statement an operator signs to adopt a lesson",
+    "description": "Checks the adoption gate before anything is signed: the loop must be on (HARNESS_LEARNING=on), the candidate benchmark run must be held-out and at the proposed version, the baseline run at the lesson's baseline version, their comparison non-inferior, the methodology unchanged since the proposal, and the adoption budget unspent. 403 when the loop is off or the signer is refused, 409 when the methodology moved, 422 when the evidence does not qualify.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "benchmark_run_id",
+         "baseline_run_id",
+         "operator",
+         "key_id",
+         "attestation"
+        ],
+        "properties": {
+         "benchmark_run_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "baseline_run_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "operator": {
+          "type": "string"
+         },
+         "key_id": {
+          "type": "string"
+         },
+         "attestation": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Malformed request"
+     },
+     "403": {
+      "description": "Learning is off, or the signer is refused"
+     },
+     "404": {
+      "description": "No such lesson or run"
+     },
+     "409": {
+      "description": "The methodology moved"
+     },
+     "422": {
+      "description": "The evidence does not qualify"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/{id}/adopt": {
+   "post": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Apply a signed adoption of a lesson",
+    "description": "Verifies the operator's signature over exactly the subject the current facts derive, refuses a signer who proposed the lesson, stores the sign-off, bumps the surface's methodology version and records the lesson adopted \u2014 in one transaction.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "benchmark_run_id",
+         "baseline_run_id",
+         "envelope"
+        ],
+        "properties": {
+         "benchmark_run_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "baseline_run_id": {
+          "type": "integer",
+          "format": "int64"
+         },
+         "envelope": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Malformed request"
+     },
+     "403": {
+      "description": "Learning is off, the signature is refused, or the proposer tried to adopt"
+     },
+     "404": {
+      "description": "No such lesson or run"
+     },
+     "409": {
+      "description": "The methodology moved or the statement is stale"
+     },
+     "422": {
+      "description": "The evidence does not qualify"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/{id}/reject": {
+   "post": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Reject a lesson candidate",
+    "description": "Closes an open lesson as rejected with a rationale. No signature is needed to say no; the actor and rationale are recorded. 404 when the lesson is not open.",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string"
+         },
+         "rationale": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid lesson id"
+     },
+     "404": {
+      "description": "No such open lesson"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/lessons/{id}/rollback": {
+   "post": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Roll back an adopted lesson",
+    "description": "Moves the surface's active version back to the lesson's baseline and records the lesson rolled_back. The adopted version stays in the history.",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid lesson id"
+     },
+     "404": {
+      "description": "The lesson is not adopted"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/methodology": {
+   "get": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "The active version of every tunable methodology surface",
+    "description": "Methodology is versioned data: each tunable surface (discovery profiles, tool heuristics, catalogue profile, retest and detection templates) has exactly one active version, seeded from the compiled defaults as version 1. Also reports the learning flag.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/methodology/{surface}": {
+   "get": {
+    "tags": [
+     "lessons"
+    ],
+    "summary": "Every version of one methodology surface, newest first",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Invalid surface"
+     },
+     "503": {
+      "description": "Postgres is not configured"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/vantages": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Vantages of an engagement, with footprint, pacing, egress and bound material",
+    "description": "One entry per network vantage: the derived per-vantage User-Agent, header order/casing, TLS and HTTP/2 fingerprint variants and pacing distribution, the operator egress proxy chain (credentials redacted), and the captured credentials, sessions and capability URLs bound to that vantage. Captured values are never returned, only kinds, labels and digests. Cross-vantage reuse needs an operator approval, decided in the approvals inbox.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/created-artifacts": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Created-artifact ledger for an engagement",
+    "description": "Every artifact the engagement created (accounts, tokens, uploaded files, VMs, persistence/beacon artifacts) with how to remove and verify it, its teardown status (outstanding or torn_down), and the close-out note.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/engagements/{id}/captured-secrets": {
+   "get": {
+    "tags": [
+     "engagements"
+    ],
+    "summary": "Captured-secret metadata for an engagement (never a value)",
+    "description": "Typed captured secrets as metadata only: kind, label, source, status (active or destroyed), use count and destruction time. The encrypted value is never returned by any read; use needs a signed RoE and an operator approval.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/EngagementId"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     }
+    }
+   }
+  },
+  "/api/capabilities": {
+   "get": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "List capability-layer revisions and what is active",
+    "description": "Data-only capability revisions (tool metadata, skill docs, prompt fragments), newest first, with the immutable surfaces that are outside the reload set and the active layer currently swapped into the running process. 503 without Postgres.",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "staged",
+        "active",
+        "superseded",
+        "rejected",
+        "rolled_back",
+        "failed"
+       ]
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "prompt",
+        "skill",
+        "tool"
+       ]
+      }
+     },
+     {
+      "name": "name",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "503": {
+      "description": "The capability layer is not configured"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Stage a capability revision for operator review",
+    "description": "Stages a data-only revision with provenance (a confirmed lesson_id or closed engagement outcome), gate results and a diff. The immutable surfaces are refused. Nothing applies until an operator signs its adoption.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "kind",
+         "name",
+         "content"
+        ],
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "prompt",
+           "skill",
+           "tool"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "content": {
+          "type": "object"
+         },
+         "lesson_id": {
+          "type": "integer"
+         },
+         "engagement_id": {
+          "type": "integer"
+         },
+         "rationale": {
+          "type": "string"
+         },
+         "by": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "400": {
+      "description": "Invalid manifest, provenance or body"
+     },
+     "503": {
+      "description": "The capability layer is not configured"
+     }
+    }
+   }
+  },
+  "/api/capabilities/{id}": {
+   "get": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Read one capability revision with its diff, provenance and gates",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/capabilities/{id}/adopt/prepare": {
+   "post": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Prepare the statement an operator signs to reload a capability revision",
+    "description": "Builds the canonical statement over the revision id, capability, content hash, previously active revision and behaviour-changing flag. The stored content is re-derived at adopt time so a stale signature is refused.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "operator",
+         "key_id",
+         "attestation"
+        ],
+        "properties": {
+         "operator": {
+          "type": "string"
+         },
+         "key_id": {
+          "type": "string"
+         },
+         "attestation": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "403": {
+      "description": "The operator key or signer is refused"
+     },
+     "404": {
+      "description": "No such staged revision"
+     },
+     "503": {
+      "description": "The capability layer is not configured"
+     }
+    }
+   }
+  },
+  "/api/capabilities/{id}/adopt": {
+   "post": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Apply an operator-signed capability reload",
+    "description": "Verifies the signature over the current revision and active state, swaps the revision into the running layer atomically, and records the reload on the audit chain. A failed swap rolls back to the previous revision automatically and emits capability_reload_failed.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "envelope"
+        ],
+        "properties": {
+         "envelope": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "403": {
+      "description": "The signer is refused"
+     },
+     "409": {
+      "description": "What was signed is stale"
+     },
+     "503": {
+      "description": "The capability layer is not configured"
+     }
+    }
+   }
+  },
+  "/api/capabilities/{id}/reject": {
+   "post": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Reject a staged capability revision",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "description": "No such staged revision"
+     }
+    }
+   }
+  },
+  "/api/capabilities/{id}/rollback": {
+   "post": {
+    "tags": [
+     "capabilities"
+    ],
+    "summary": "Roll back an active capability revision, restoring the previous one",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Object"
+     },
+     "404": {
+      "description": "No such active revision"
+     }
+    }
+   }
+  }
+ }
+}

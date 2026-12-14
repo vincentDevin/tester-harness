@@ -1,0 +1,46 @@
+name: "mimikatz"
+command: "mimikatz.exe"
+enabled: false
+short_description: "Windows credential extraction tool for extracting passwords and hashes from memory"
+description: |
+  Mimikatz is a powerful Windows credential extraction tool that can extract plaintext passwords, hashes, tickets, and other sensitive information from memory.
+
+  **Key Features:**
+  - Extract plaintext passwords from memory
+  - Extract NTLM hashes
+  - Extract Kerberos tickets
+  - Pass-the-Hash attacks
+  - Pass-the-Ticket attacks
+  - Credential dumping
+
+  **Use Cases:**
+  - Post-Exploitation
+  - Lateral Movement
+  - Privilege Escalation
+  - Security research
+
+  **Notes:**
+  - Requires administrator privileges to run
+  - May be detected by antivirus software
+  - For authorized security testing only
+  - Must enter mimikatz interactive command line before use
+parameters:
+  - name: "command"
+    type: "string"
+    description: "Mimikatz command, e.g. 'privilege::debug sekurlsa::logonpasswords'"
+    required: true
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional mimikatz arguments. Used to pass mimikatz options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

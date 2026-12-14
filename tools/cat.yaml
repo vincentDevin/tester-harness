@@ -1,0 +1,22 @@
+name: "cat"
+enabled: true
+command: "cat"
+short_description: "Read and output file contents"
+description: |
+  Reads file contents and outputs to standard output. Used for viewing file contents.
+
+  **Use Cases:**
+  - View text file contents
+  - Read configuration files
+  - View log files
+
+  **Notes:**
+  - If the file is large, results may be saved to storage
+  - Can only read text files; binary files may display garbled characters
+parameters:
+  - name: "file"
+    type: "string"
+    description: "Path to the file to read"
+    required: true
+    format: "positional"
+    position: 0

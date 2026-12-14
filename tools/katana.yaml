@@ -1,0 +1,63 @@
+name: "katana"
+command: "katana"
+enabled: true
+short_description: "Next-generation web crawler and spider tool"
+description: |
+  Katana is a fast, intelligent web crawler tool used to discover endpoints and resources within web applications.
+
+  **Key Features:**
+  - Intelligent Web Crawler
+  - JavaScript Rendering Support
+  - Form Extraction
+  - Endpoint Discovery
+
+  **Use Cases:**
+  - Web Application Reconnaissance
+  - Endpoint Discovery
+  - Content Crawling
+  - Security Testing
+parameters:
+  - name: "url"
+    type: "string"
+    description: "Target URL"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "depth"
+    type: "int"
+    description: "Crawl depth"
+    required: false
+    flag: "-d"
+    format: "flag"
+    default: 3
+  - name: "js_crawl"
+    type: "bool"
+    description: "Enable JavaScript crawling"
+    required: false
+    flag: "-jc"
+    format: "flag"
+    default: true
+  - name: "form_extraction"
+    type: "bool"
+    description: "Enable form extraction"
+    required: false
+    flag: "-forms"
+    format: "flag"
+    default: true
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Katana parameters. Used to pass Katana options not defined in the parameter list.
+
+      **Example values:**
+      - "--headless": Use headless browser
+      - "-f": Output format
+      - "-o output.txt": Output to file
+      - "-c": Concurrency count
+
+      **Notes:**
+      - Multiple parameters are separated by spaces
+      - Ensure correct parameter formatting to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

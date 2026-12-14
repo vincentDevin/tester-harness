@@ -1,0 +1,47 @@
+name: "redis-cli"
+command: "redis-cli"
+enabled: true
+short_description: "Redis client for auditing Redis instances"
+description: |
+  Official Redis client. Useful for enumerating Redis instances, checking for
+  unauthenticated access and dangerous commands left enabled (CONFIG, EVAL,
+  MODULE LOAD, REPLICAOF), and validating findings against in-scope targets.
+
+  **Use Cases:**
+  - Verify exposed/unauthenticated Redis: `redis-cli -h target -p 6379 INFO`
+  - Check replication settings and whether REPLICAOF / SLAVEOF can be changed
+  - Run Redis commands against in-scope targets
+  - Read/write keys to validate access-control, key-confusion, or RDB issues
+
+  **Notes:**
+  - Use `command` to pass the actual Redis command, e.g. "INFO server" or "CONFIG GET *"
+  - Default port 6379; pass --tls for rediss://
+  - Authorized testing only — confirm scope before running write commands
+parameters:
+  - name: "host"
+    type: "string"
+    description: "Redis host (IP or hostname)"
+    required: true
+    flag: "-h"
+    format: "flag"
+  - name: "port"
+    type: "int"
+    description: "Redis port (default 6379)"
+    required: false
+    default: 6379
+    flag: "-p"
+    format: "flag"
+  - name: "password"
+    type: "string"
+    description: "Auth password if Redis requires it (-a)"
+    required: false
+    flag: "-a"
+    format: "flag"
+    sensitive: true
+  - name: "command"
+    type: "string"
+    description: |
+      Redis command to execute (e.g. "INFO", "CONFIG GET *", "KEYS *", "INFO replication", "REPLICAOF host port").
+      The string is passed verbatim to redis-cli's positional command args.
+    required: true
+    format: "positional"

@@ -1,0 +1,72 @@
+name: "h2-probe"
+command: "h2-probe"
+enabled: true
+touches_target: true
+short_description: "Send one fixed, read-only HEAD / request over HTTP/2 or h2c"
+description: |
+  h2-probe checks whether a scoped host:port accepts a request over native
+  HTTP/2. It sends exactly one `HEAD /` request. The caller cannot choose a
+  method, path, header, trailer, body, or stream count, so it is the low-risk
+  discovery surface.
+
+  **Transport:** TLS with ALPN `h2` by default. Set `plaintext` for h2c prior
+  knowledge. The request uses the configured proxy when one is present. A
+  target that requests a client certificate is passed through uncaptured by
+  the capture proxy; the tool result and audit record are the evidence fallback.
+
+  The result contains the target, protocol, response status, bounded headers,
+  trailers, and an empty-or-bounded response body. Redirects are reported and
+  never followed.
+
+  Run it only against a target in the signed Rules of Engagement. Hostnames
+  need an exact operator-signed DNS pin; changing DNS requires a newly signed
+  binding before the gateway will allow the new address.
+
+  **Example:** target `api.example.com:443`; for h2c, target
+  `api.example.com:8080` and `plaintext: true`.
+parameters:
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 prior knowledge (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification for a self-signed target"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace for mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "Private key (PEM) in the sandbox workspace for mutual TLS; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate file (PEM) in the sandbox workspace"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "timeout"
+    type: "int"
+    description: "Whole-call timeout in seconds (default 30, maximum 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "flag"
+  - name: "target"
+    type: "string"
+    description: "In-scope host:port to probe"
+    required: true
+    position: 1
+    format: "positional"

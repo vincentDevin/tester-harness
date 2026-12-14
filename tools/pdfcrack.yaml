@@ -1,0 +1,62 @@
+name: "pdfcrack"
+command: "pdfcrack"
+enabled: true
+short_description: "PDF file password cracking tool supporting brute force and dictionary attacks"
+description: |
+  pdfcrack is a tool for cracking passwords of password-protected PDF files.
+
+  **Key Features:**
+  - Brute force cracking
+  - Dictionary attacks
+  - User password and owner password cracking
+  - Support for multiple encryption algorithms
+
+  **Use Cases:**
+  - CTF competitions
+  - PDF file password recovery
+  - Security testing
+  - Digital forensics
+
+  **Notes:**
+  - Cracking time depends on password complexity
+  - Using a dictionary file is recommended for better efficiency
+  - Only use for authorized security testing
+parameters:
+  - name: "file"
+    type: "string"
+    description: "Path to the PDF file to crack"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "wordlist"
+    type: "string"
+    description: "Dictionary file path"
+    required: false
+    flag: "-w"
+    format: "flag"
+  - name: "min_length"
+    type: "int"
+    description: "Minimum password length"
+    required: false
+    flag: "-n"
+    format: "flag"
+  - name: "max_length"
+    type: "int"
+    description: "Maximum password length"
+    required: false
+    flag: "-m"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional pdfcrack arguments. Used to pass pdfcrack options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

@@ -1,0 +1,52 @@
+name: "stegsolve"
+command: "java"
+args: ["-jar"]
+enabled: true
+short_description: "Image steganalysis tool for analyzing steganographic data within images"
+description: |
+  Stegsolve is a Java-based image steganalysis tool supporting multiple image formats and steganalysis techniques.
+
+  **Main Features:**
+  - Image format conversion
+  - Color channel analysis
+  - LSB steganography detection
+  - Image overlay analysis
+  - Data extraction
+
+  **Use Cases:**
+  - CTF steganography challenges
+  - Image steganalysis
+  - Digital forensics
+  - Security research
+
+  **Notes:**
+  - Requires a Java environment
+  - Typically runs in GUI mode
+  - May need to be invoked via command-line arguments or scripts
+parameters:
+  - name: "jar_file"
+    type: "string"
+    description: "Path to the Stegsolve JAR file, e.g., 'stegsolve.jar'"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "image"
+    type: "string"
+    description: "Path to the image file to analyze"
+    required: false
+    position: 1
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional stegsolve arguments. Used to pass stegsolve options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Multiple arguments should be space-separated
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

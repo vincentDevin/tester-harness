@@ -1,0 +1,13 @@
+title: "tester-harness: oast-callback"
+id: harness-oast-callback
+status: stable
+description: "Out-of-band interaction callbacks (DNS/HTTP) to an OAST domain when testing for blind/SSRF/RCE issues."
+author: tester-harness (generated from the opsec profile)
+logsource:
+    category: dns
+detection:
+    sel:
+        dns_name|re: '(?i)(interactsh|oast|dnslog|burpcollaborator|canarytokens)'
+    condition: sel
+tags:
+    - attack.t1595.002

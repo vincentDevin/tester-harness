@@ -1,0 +1,102 @@
+# tester-harness configuration — copy to config.yaml and edit for your environment.
+#
+#   cp config.example.yaml config.yaml
+#
+# Secrets (database DSN, bearer token, API keys) should come from the
+# environment, not this file. See .env.example. Never commit real credentials.
+
+server:
+  host: 0.0.0.0
+  port: 8080
+
+log:
+  level: info # debug | info | warn | error
+  output: stdout
+
+# MCP endpoint your client connects to (streamable-HTTP at /mcp), or run the
+# harness-stdio binary directly from your MCP client.
+mcp:
+  enabled: true
+  host: 0.0.0.0
+  port: 8081
+
+# Postgres (pgvector). Leave dsn empty to read DATABASE_DSN from the environment.
+database:
+  dsn: ""
+
+security:
+  tools_dir: tools # directory of YAML tool definitions
+  tool_description_mode: full # full | short
+
+roles_dir: roles
+skills_dir: skills
+
+# Knowledge base (semantic search over knowledge_base/). Disabled by default
+# because it needs an embedding provider. Point base_url at any OpenAI-compatible
+# endpoint (e.g. a local Ollama / LM Studio server) to keep it fully offline.
+knowledge:
+  enabled: false
+  base_path: knowledge_base
+  embedding:
+    provider: openai
+    model: text-embedding-3-small
+    base_url: "" # e.g. http://localhost:11434/v1 for a local Ollama server
+    api_key: "" # or set OPENAI_API_KEY in the environment
+  retrieval:
+    top_k: 5
+    similarity_threshold: 0.7
+    hybrid_weight: 0.7
+
+# Where offensive tools actually execute. The default `dev-docker` sandbox runs
+# every tool inside the Kali `tester-harness-sandbox` container (built from
+# Dockerfile.sandbox), so the heavy tooling stays in Linux regardless of whether
+# the harness binary runs on macOS, Linux, or Windows.
+sandbox:
+  enabled: true
+  container_name: tester-harness-sandbox
+  # allow_local: false      # with enabled: false, tools run on this host only if true
+  # docker_bin: docker      # override if docker is not on PATH
+  # docker_host: ""         # e.g. tcp://192.0.2.10:2375 for a remote docker engine
+
+# Optional: additional named sandboxes — e.g. an SSH-reachable box inside a
+# segmented network zone. Paths (identity file, known_hosts) are on the harness
+# host. Uncomment and fill in to use.
+# sandboxes:
+#   dmz-ssh:
+#     enabled: true
+#     transport: ssh
+#     zone: dmz
+#     ssh_host: 10.0.0.10
+#     ssh_user: operator
+#     ssh_port: 22
+#     ssh_identity_file: /path/to/id_ed25519
+#     ssh_known_hosts: /path/to/known_hosts
+#     ssh_strict_host_key_checking: accept-new
+
+# Optional: purple-team detection-adjudication source. When configured, the
+# coverage grid can ask "was this ATT&CK technique detected?" against your SIEM.
+# detection:
+#   wazuh:
+#     enabled: true
+#     salt_prefix: harness
+
+# Optional: issue trackers a finding can be filed to as a remediation ticket.
+# Each request is pinned to its tracker's base_url; redirects are not followed.
+# A token is read from the named environment variable when a ticket is filed,
+# never from this file. kind is gitlab (an issue in project) or webhook (a JSON
+# POST answered with {"id": ..., "url": ...}).
+# trackers:
+#   - name: remediation
+#     kind: gitlab
+#     base_url: https://gitlab.example.com
+#     project: security/remediation
+#     token_env: TRACKER_GITLAB_TOKEN
+#     labels: [security]
+#   - name: servicedesk
+#     kind: webhook
+#     base_url: https://tickets.example.com/hooks/harness
+#     token_env: TRACKER_WEBHOOK_TOKEN
+#
+# Optional: the console's address as a ticket's readers reach it. A ticket
+# links back to its finding there; unset, tickets carry no link.
+# console_url: https://harness.example.com/app/

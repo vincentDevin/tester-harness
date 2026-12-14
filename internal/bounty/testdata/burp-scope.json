@@ -1,0 +1,22 @@
+{
+  "target": {
+    "scope": {
+      "advanced_mode": true,
+      "exclude": [
+        {"enabled": true, "file": "^/.*", "host": "^help\\.example\\.com$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "file": "^/.*", "host": "^help\\.example\\.com$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/logout.*", "host": "^app\\.example\\.com$", "port": "^443$", "protocol": "https"}
+      ],
+      "include": [
+        {"enabled": true, "file": "^/.*", "host": "^app\\.example\\.com$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "file": "^/.*", "host": "^app\\.example\\.com$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/.*", "host": "^.*\\.example\\.com$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "host": "^(.*\\.)?example\\.org$", "protocol": "any"},
+        {"enabled": true, "host": "^192\\.0\\.2\\.10$", "protocol": "any"},
+        {"enabled": true, "file": "^/.*", "host": "^(api|www)\\.example\\.net$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "host": "^staging\\.example\\.net$", "port": "^8443$", "protocol": "https"},
+        {"enabled": false, "host": "^old\\.example\\.net$", "protocol": "any"}
+      ]
+    }
+  }
+}

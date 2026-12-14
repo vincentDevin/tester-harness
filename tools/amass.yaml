@@ -1,0 +1,44 @@
+name: "amass"
+command: "amass"
+enabled: true
+short_description: "Subdomain enumeration and network mapping tool"
+description: |
+  Amass is a deep subdomain enumeration and network mapping tool that discovers subdomains of target domains through multiple techniques.
+
+  **Key Features:**
+  - Passive and active subdomain enumeration
+  - Multiple data source integration
+  - Network mapping and visualization
+  - Certificate transparency log queries
+
+  **Use Cases:**
+  - Subdomain discovery
+  - Asset discovery
+  - Penetration testing information gathering
+  - Bug bounty reconnaissance
+parameters:
+  - name: "mode"
+    type: "string"
+    description: |
+      Run mode (Amass subcommand):
+      - `enum`: Subdomain enumeration
+      - `intel`: Threat intelligence mode
+      - `viz`: Result visualization
+
+      **Note:** Amass uses subcommand format, must be the first positional argument.
+    required: false
+    default: "enum"
+    position: 0
+    format: "positional"
+    options: ["enum", "intel", "viz"]
+  - name: "domain"
+    type: "string"
+    description: "Target domain"
+    required: true
+    flag: "-d"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional Amass arguments"
+    required: false
+    format: "positional"

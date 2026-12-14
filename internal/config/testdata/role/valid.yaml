@@ -1,0 +1,20 @@
+# Full-featured role fixture: pins Tools/MCPs(deprecated)/Skills/WorkflowPath/
+# TargetContext parsing and double-quoted icon escapes.
+name: Recon Role
+description: recon things
+user_prompt: |
+  Stay in scope.
+icon: "\U0001F50D"
+tools:
+  - nmap
+  - subfinder
+mcps:
+  - legacy-server
+skills:
+  - recon-basics
+workflow_path: workflows/recon.md
+target_context:
+  enabled: true
+  categories: [target, findings]
+  max_findings: 5
+enabled: true

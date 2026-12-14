@@ -1,0 +1,64 @@
+name: "steghide"
+command: "steghide"
+enabled: true
+short_description: "Steganalysis tool"
+description: |
+  Steghide is a steganography tool used to hide data in image and audio files.
+
+  **Main Functions:**
+  - Data hiding
+  - Data extraction
+  - Information viewing
+  - Password protection
+
+  **Use Cases:**
+  - Steganalysis
+  - Data hiding detection
+  - Forensic analysis
+  - CTF challenges
+parameters:
+  - name: "action"
+    type: "string"
+    description: "Operation type (extract, embed, info)"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "cover_file"
+    type: "string"
+    description: "Cover file path (used with -cf for embed/info operations)"
+    required: false
+    flag: "-cf"
+    format: "flag"
+  - name: "embed_file"
+    type: "string"
+    description: "File to embed (when using embed operation)"
+    required: false
+    flag: "-ef"
+    format: "flag"
+  - name: "passphrase"
+    type: "string"
+    description: "Password"
+    required: false
+    flag: "-p"
+    format: "flag"
+    sensitive: true
+  - name: "stego_file"
+    type: "string"
+    description: "Stego file path (output for embed, input for extract)"
+    required: false
+    flag: "-sf"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional steghide arguments. Used to pass steghide options not defined in the parameter list.
+
+      **Example Values:**
+      - Common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

@@ -1,0 +1,59 @@
+name: "feroxbuster"
+command: "feroxbuster"
+enabled: true
+short_description: "Recursive content discovery tool"
+description: |
+  Feroxbuster is a fast and simple recursive content discovery tool.
+
+  **Main Features:**
+  - Recursive directory discovery
+  - Multi-threading support
+  - Automatic filtering
+  - Multiple output formats
+
+  **Use Cases:**
+  - Web content discovery
+  - Directory enumeration
+  - File discovery
+  - Security testing
+parameters:
+  - name: "url"
+    type: "string"
+    description: "Target URL"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "wordlist"
+    type: "string"
+    description: "Dictionary file path"
+    required: false
+    flag: "-w"
+    format: "flag"
+  - name: "threads"
+    type: "int"
+    description: "Number of threads"
+    required: false
+    flag: "-t"
+    format: "flag"
+    default: 10
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional feroxbuster arguments. Used to pass feroxbuster options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple parameters with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "-a"
+  ua_template: "{ua}"

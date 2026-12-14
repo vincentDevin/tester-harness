@@ -1,0 +1,72 @@
+# golangci-lint v2 schema. The image is pinned in .gitlab-ci.yml
+# (golangci/golangci-lint:v2.13.2, built with go1.27.0 — must be >= go.mod's
+# `go` directive, so a go.mod bump requires bumping that pin in the same MR).
+#
+# Minimal START-GREEN set: only
+# checks verified green on this tree. `go vet ./...` passes clean and the tree
+# is gofmt-clean (dirs cmd internal seam). Ratchet additional linters later, one
+# per dedicated MR (errcheck / staticcheck / unused / ineffassign), never folded
+# into a feature or test MR.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet
+    - ineffassign
+    - unused
+    - errcheck
+    - staticcheck
+    - gosec
+    - revive
+    - gocritic
+    - unparam
+    - bodyclose
+    - misspell
+  exclusions:
+    # The conventional unchecked calls (Close, Flush, fmt.Print*, os.Remove,
+    # Setenv) stay unchecked, as idiomatic Go leaves them. Files opened for
+    # writing check Close (and Sync) explicitly where they are written.
+    presets:
+      - std-error-handling
+    paths:
+      # Generated dataset: its doc comments mirror the upstream ATT&CK JSON.
+      - internal/attck/techniques_gen.go
+    rules:
+      # Symbols mostly live under internal/ and the MCP tool surface, not a
+      # public Go library API; package comments and runnable examples document
+      # the key exported APIs instead of a comment on every symbol.
+      - linters: [revive]
+        text: "^exported:"
+      # De Morgan rewrites of "not one of the allowed characters" checks read
+      # worse than the negated set, so this one refactoring hint stays off.
+      - linters: [staticcheck]
+        text: "QF1001:"
+      # gosec reads every test fixture (temp files, fake keys, fixed
+      # permissions, local test servers) as production code. Tests are not
+      # shipped; everything that is gets scanned in full.
+      - linters: [gosec]
+        path: _test\.go
+  settings:
+    revive:
+      rules:
+        # Test helpers naturally take *testing.T before context.Context.
+        - name: context-as-argument
+          arguments:
+            - allow-types-before: "*testing.T"
+    gosec:
+      excludes:
+        # Unhandled errors are errcheck's job (with the preset above).
+        - G104
+        # G304 flags every non-constant file path. The harness reads paths
+        # the operator configures (config, keys, CA, spool, evidence); paths
+        # that flow from requests are covered by the taint-based G703, which
+        # stays on.
+        - G304
+
+formatters:
+  enable:
+    - gofmt
+
+run:
+  timeout: 5m

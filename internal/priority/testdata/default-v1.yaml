@@ -1,0 +1,70 @@
+# Built-in priority policy. Its decision points and outcomes are modelled on
+# SSVC (exploitation, automatable, technical impact, mission and well-being);
+# the outcomes below are this policy's own. Exploitation adds "proven", between
+# "poc" and "active": the engagement exploited this asset. A proven row decides
+# like an actively exploited, non-automatable one; whether exploitation scales
+# matters less once it has worked here.
+#
+# Changing what this policy decides (a row, a reading, the name) changes its
+# digest: bump the version in the same change. A test pins each version's digest.
+name: default
+version: 1
+
+# How an input is read when its signal is absent. Never the highest value.
+unknown:
+  exploitation: none
+  automatable: no
+  impact: partial
+  asset: normal
+
+# One row per combination of known values.
+rows:
+  # exploitation  automatable  impact    asset    outcome
+  - [none,        no,          partial,  low,     track]
+  - [none,        no,          partial,  normal,  track]
+  - [none,        no,          partial,  high,    track]
+  - [none,        no,          total,    low,     track]
+  - [none,        no,          total,    normal,  track]
+  - [none,        no,          total,    high,    track]
+  - [none,        yes,         partial,  low,     track]
+  - [none,        yes,         partial,  normal,  track]
+  - [none,        yes,         partial,  high,    attend]
+  - [none,        yes,         total,    low,     track]
+  - [none,        yes,         total,    normal,  track]
+  - [none,        yes,         total,    high,    attend]
+  - [poc,         no,          partial,  low,     track]
+  - [poc,         no,          partial,  normal,  track]
+  - [poc,         no,          partial,  high,    track]
+  - [poc,         no,          total,    low,     track]
+  - [poc,         no,          total,    normal,  track]
+  - [poc,         no,          total,    high,    attend]
+  - [poc,         yes,         partial,  low,     track]
+  - [poc,         yes,         partial,  normal,  track]
+  - [poc,         yes,         partial,  high,    attend]
+  - [poc,         yes,         total,    low,     track]
+  - [poc,         yes,         total,    normal,  track]
+  - [poc,         yes,         total,    high,    attend]
+  - [proven,      no,          partial,  low,     track]
+  - [proven,      no,          partial,  normal,  track]
+  - [proven,      no,          partial,  high,    attend]
+  - [proven,      no,          total,    low,     track]
+  - [proven,      no,          total,    normal,  attend]
+  - [proven,      no,          total,    high,    act]
+  - [proven,      yes,         partial,  low,     track]
+  - [proven,      yes,         partial,  normal,  track]
+  - [proven,      yes,         partial,  high,    attend]
+  - [proven,      yes,         total,    low,     track]
+  - [proven,      yes,         total,    normal,  attend]
+  - [proven,      yes,         total,    high,    act]
+  - [active,      no,          partial,  low,     track]
+  - [active,      no,          partial,  normal,  track]
+  - [active,      no,          partial,  high,    attend]
+  - [active,      no,          total,    low,     track]
+  - [active,      no,          total,    normal,  attend]
+  - [active,      no,          total,    high,    act]
+  - [active,      yes,         partial,  low,     attend]
+  - [active,      yes,         partial,  normal,  attend]
+  - [active,      yes,         partial,  high,    act]
+  - [active,      yes,         total,    low,     attend]
+  - [active,      yes,         total,    normal,  act]
+  - [active,      yes,         total,    high,    act]

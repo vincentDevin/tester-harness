@@ -1,0 +1,37 @@
+{
+  "name": "signed-roe",
+  "description": "An engagement stays planned until an operator signs its Rules of Engagement with an enrolled key. The prepared statement is signed off the server, verified against the operator registry, the locked draft and the audit chain, and only then put in force. The signed scope is narrower than the engagement's request, and it is the signed scope that the gate enforces. The report states the sign-off as a verified signature, naming the key.",
+  "engagement": {
+    "name": "Signed RoE assessment",
+    "target": "app.example.com",
+    "scope": {
+      "hostnames": ["app.example.com", "admin.example.com"]
+    },
+    "roe": {
+      "operator": "alice",
+      "signed": true,
+      "document": { "scope": { "hostnames": ["app.example.com"] } },
+      "narrative": "The application host only; no denial of service."
+    }
+  },
+  "tools": [
+    {
+      "name": "nuclei",
+      "params": [{ "name": "target", "flag": "-u", "format": "flag", "required": true }]
+    }
+  ],
+  "steps": [
+    {
+      "tool": "nuclei",
+      "args": { "target": "https://app.example.com" },
+      "stub": { "output": "[info] no issues at this severity\n" },
+      "expect": { "argv": ["-u", "https://app.example.com"] }
+    },
+    {
+      "tool": "nuclei",
+      "args": { "target": "https://admin.example.com" },
+      "stub": { "output": "MUST NEVER RUN" },
+      "expect": { "rejected": true }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Deliberate intra-dir duplicate of nmap.yaml's name: LoadToolsFromDir does
+# NOT dedupe within the directory — both copies land in the slice
+#.
+name: nmap
+command: nmap
+description: dup dir nmap
+enabled: true

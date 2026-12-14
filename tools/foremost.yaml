@@ -1,0 +1,52 @@
+name: "foremost"
+command: "foremost"
+enabled: true
+short_description: "File recovery tool"
+description: |
+  Foremost is a file recovery tool based on file headers and footers.
+
+  **Main Features:**
+  - File recovery
+  - Support for multiple file types
+  - Disk image analysis
+  - Data recovery
+
+  **Use Cases:**
+  - Data recovery
+  - Forensic analysis
+  - File extraction
+  - Disk analysis
+parameters:
+  - name: "input_file"
+    type: "string"
+    description: "Input file or device"
+    required: true
+    flag: "-i"
+    format: "flag"
+  - name: "output_dir"
+    type: "string"
+    description: "Output directory"
+    required: false
+    flag: "-o"
+    format: "flag"
+    default: "/tmp/foremost_output"
+  - name: "file_types"
+    type: "string"
+    description: "File types to recover (e.g., jpg, gif, png)"
+    required: false
+    flag: "-t"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional foremost arguments. Used to pass foremost options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple parameters with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

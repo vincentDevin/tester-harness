@@ -1,0 +1,58 @@
+name: "cyberchef"
+command: "cyberchef"
+enabled: true
+short_description: "Data transformation and analysis tool supporting various encoding, encryption, and data processing operations"
+description: |
+  CyberChef is a powerful data transformation and analysis tool supporting hundreds of data operations.
+
+  **Main Features:**
+  - Encoding/Decoding (Base64, Hex, URL, etc.)
+  - Encryption/Decryption (AES, DES, RSA, etc.)
+  - Hash calculation
+  - Data format conversion
+  - Regular expression operations
+  - Data extraction and analysis
+
+  **Use Cases:**
+  - CTF competitions
+  - Data analysis and transformation
+  - Cryptographic algorithm research
+  - Digital forensics
+
+  **Notes:**
+  - Typically runs via web interface
+  - Command-line version may require Node.js
+  - Powerful functionality with complex operations
+parameters:
+  - name: "recipe"
+    type: "string"
+    description: "Operation recipe (JSON format), defining the sequence of operations to execute"
+    required: true
+    flag: "-Recipe"
+    format: "flag"
+  - name: "input"
+    type: "string"
+    description: "Input data (string or file path)"
+    required: true
+    flag: "-Input"
+    format: "flag"
+  - name: "output"
+    type: "string"
+    description: "Output file path (optional)"
+    required: false
+    flag: "-Output"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional cyberchef arguments. Used to pass cyberchef options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Multiple arguments separated by spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

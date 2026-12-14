@@ -1,0 +1,147 @@
+{
+  "determinism_notice": "All findings data in this report — severity, CVSS, ATT\u0026CK mapping, affected asset, evidence, and scope — is read directly from the engagement record. No language model produced, altered, or re-ranked it, and the same engagement renders identically every time. Narrative prose is the only model-drafted content, is marked as such, and is editable.",
+  "report": {
+    "engagement": {
+      "id": 42,
+      "name": "Q1 external assessment",
+      "target": "example.com",
+      "target_id": "11111111-1111-1111-1111-111111111111",
+      "role": "web-pentest",
+      "status": "complete",
+      "started_at": "2026-03-14T09:00:00Z",
+      "finished_at": "2026-03-14T18:30:00Z"
+    },
+    "scope": {
+      "hostnames": [
+        "api.example.com",
+        "example.com"
+      ],
+      "cidrs": [
+        "10.0.0.0/24"
+      ],
+      "out_of_scope": [
+        "WSTG-BUSL-09 — Excluded by the rules of engagement."
+      ],
+      "not_run": {
+        "WSTG-ATHN-07": "Credentials were not provisioned in time.",
+        "WSTG-CRYP-04": "Target refused connections during the window."
+      }
+    },
+    "findings": [
+      {
+        "id": 2,
+        "title": "Unauthenticated RCE",
+        "severity": "CRITICAL",
+        "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "cvss_score": 9.8,
+        "attck_technique_id": "T1190",
+        "asset": "api.example.com",
+        "status": "confirmed",
+        "evidence_grade": "verified",
+        "priority": "act",
+        "priority_rationale": "act (policy default@2): exploitation proven, automatable yes, impact total, asset unknown (read as normal)",
+        "description": "The upload endpoint executes uploaded files.",
+        "remediation": "Patch to 2.4.1 and restrict the management port.",
+        "due_date": "2026-04-01T00:00:00Z",
+        "evidence": [
+          {
+            "tool_run_id": 7,
+            "tool": "nuclei",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "captured_at": "2026-03-14T11:00:00Z"
+          },
+          {
+            "tool_run_id": 9,
+            "tool": "curl",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "captured_at": "2026-03-14T11:05:00Z"
+          }
+        ],
+        "http_exchanges": [
+          {
+            "id": 31,
+            "method": "POST",
+            "host": "api.example.com",
+            "path": "/upload",
+            "status": 201,
+            "captured_at": "2026-03-14T11:04:00Z",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ],
+        "screenshots": [
+          {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 48213,
+            "captured_at": "2026-03-14T11:06:00Z"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Directory listing",
+        "severity": "LOW",
+        "asset": "example.com",
+        "status": "open",
+        "evidence_grade": "reported",
+        "priority": "track",
+        "priority_rationale": "track (policy default@2): exploitation none, automatable no, impact partial, asset unknown (read as normal)"
+      },
+      {
+        "id": 5,
+        "title": "Legacy TLS accepted",
+        "severity": "MEDIUM",
+        "asset": "example.com",
+        "status": "accepted_risk",
+        "evidence_grade": "correlated",
+        "accepted_risk_rationale": "mTLS at the edge; retired next quarter.",
+        "evidence": [
+          {
+            "tool_run_id": 7,
+            "tool": "nuclei",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "captured_at": "2026-03-14T11:00:00Z"
+          }
+        ]
+      }
+    ],
+    "narrative": {
+      "edited": false
+    },
+    "generated_at": "2026-03-15T12:00:00Z",
+    "attempts": {
+      "items": [
+        {
+          "id": 11,
+          "technique": "exploit/multi/http/upload_exec",
+          "target": "api.example.com",
+          "outcome": "refused",
+          "cause": "policy",
+          "basis": "gate:out_of_scope",
+          "at": "2026-03-14T10:00:00Z"
+        },
+        {
+          "id": 12,
+          "technique": "exploit/multi/http/upload_exec",
+          "target": "api.example.com",
+          "outcome": "inconclusive",
+          "cause": "target_unreachable",
+          "basis": "signature:refused",
+          "at": "2026-03-14T10:30:00Z"
+        },
+        {
+          "id": 13,
+          "technique": "exploit/multi/http/upload_exec",
+          "target": "api.example.com",
+          "outcome": "succeeded",
+          "proof": "strong",
+          "at": "2026-03-14T11:02:00Z"
+        }
+      ],
+      "succeeded": 1,
+      "planned": 0,
+      "blocked_by_controls": 1,
+      "execution_noise": 1,
+      "not_vulnerable": 0
+    }
+  }
+}

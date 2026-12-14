@@ -1,0 +1,75 @@
+// Slim OpenClaw worker for tester-harness: research and PoC drafting only.
+//
+// Merge these keys into ~/.openclaw/openclaw.json (for example with
+// `openclaw config patch --file examples/openclaw-worker.json5` after setting
+// the harness URL and minting a client key with the "OpenClaw Research Worker"
+// role). Keep HARNESS_WORKER_TOKEN in a private file such as
+// ~/.openclaw/.env (mode 0600) — never inline the token in config or chat.
+{
+  gateway: {
+    mode: "local",
+    bind: "loopback",
+  },
+  // No messaging channels: the worker is driven locally, not by iMessage.
+  channels: {
+    imessage: {
+      enabled: false,
+      dmPolicy: "disabled",
+    },
+  },
+  plugins: {
+    entries: {
+      imessage: {
+        enabled: false,
+      },
+    },
+  },
+  desktop: {
+    host: {
+      enabled: false,
+    },
+  },
+  mcp: {
+    servers: {
+      "tester-harness": {
+        url: "http://localhost:8081/mcp",
+        transport: "streamable-http",
+        enabled: true,
+        headers: {
+          Authorization: "Bearer ${HARNESS_WORKER_TOKEN}",
+        },
+        toolFilter: {
+          include: [
+            "search_knowledge_base",
+            "list_knowledge_risk_types",
+            "list_skills",
+            "read_skill",
+            "cve_matches",
+            "cve_lookup",
+            "draft_poc",
+            "submit_poc",
+            "list_pocs",
+            "list_lesson_candidates",
+            "list_authorizations",
+            "start_engagement",
+            "stage_capability_revision",
+            "list_capability_revisions",
+            "get_capability_revision",
+          ],
+        },
+      },
+    },
+  },
+  agents: {
+    entries: {
+      worker: {
+        name: "Research Worker",
+        workspace: "~/.openclaw/workspace-worker",
+        // Only the harness MCP tools; OpenClaw's host/runtime tools stay off.
+        tools: {
+          allow: ["tester-harness__*"],
+        },
+      },
+    },
+  },
+}

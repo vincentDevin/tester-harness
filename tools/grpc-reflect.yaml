@@ -1,0 +1,143 @@
+name: "grpc-reflect"
+command: "grpcurl"
+enabled: true
+touches_target: true
+# grpcurl exits 1 on any reflection/dial failure (e.g. "server does not support
+# the reflection API"). Treat that as a clean, readable result rather than a hard
+# tool error, so the caller can fall back to grpc-probe or a supplied descriptor.
+# CLI-usage errors are exit 2 and remain surfaced as errors.
+allowed_exit_codes: [1]
+short_description: "Enumerate gRPC services/methods via server reflection (keyless, native)"
+description: |
+  grpc-reflect uses grpcurl's server-reflection client to enumerate what a gRPC
+  endpoint exposes. With `mode=list` (default) it lists services, or the methods
+  of one service when a `symbol` is given. With `mode=describe` it prints the
+  descriptor of a service, method or message `symbol`.
+
+  Recon-only: it reads the server's reflection API and invokes no application
+  method. When the server has reflection DISABLED, the result is grpcurl's
+  "server does not support the reflection API" message — a clean result, not a
+  tool error. In that case, confirm gRPC with `grpc-probe` (which needs no
+  reflection) and enumerate from the service's schema instead: put a descriptor
+  set (`protoset`) or its .proto sources (`proto`, `import_path`) in the sandbox
+  workspace (e.g. with create-file) and name them here.
+
+  **Mutual TLS:** for a target that requires a client certificate, name the
+  certificate and its key in the sandbox workspace (`cert`, `key`), and a CA to
+  verify the target with (`cacert`) if the system roots do not.
+
+  **Schemas:** `protoset_out` saves what a call lists or describes as a descriptor
+  set in the workspace, which turns .proto sources, or a server's reflection,
+  into the `protoset` that grpc-call, grpc-web-call and grpc-fuzz take. Workspace
+  paths are relative to the sandbox workspace (/workspace) and may not leave it.
+
+  **Transport:** TLS (ALPN h2) by default. Set `plaintext` to use cleartext
+  HTTP/2 (h2c). Set `insecure` to skip TLS certificate verification for
+  self-signed targets; `insecure` applies to TLS only and cannot be combined
+  with `plaintext`.
+
+  **Use Cases:**
+  - List the services a gRPC target exposes before probing methods.
+  - List the methods of one service (`mode=list`, `symbol=pkg.v1.Service`).
+  - Describe a method's request/response messages (`mode=describe`, `symbol=...`).
+
+  **Examples:**
+  - list services:     target `api.example.com:443`
+  - list methods:      target `api.example.com:443`, symbol `pkg.v1.Service`
+  - describe a method: target `api.example.com:443`, mode `describe`, symbol `pkg.v1.Service/Method`
+  - h2c target:        target `198.51.100.10:50051`, plaintext `true`
+  - self-signed TLS:   target `api.example.com:443`, insecure `true`
+
+  **Notes:**
+  - KEYLESS, native (wraps grpcurl, reflection only). Pair with `grpc-probe` to
+    detect gRPC when reflection is off, and `grpc-call` to invoke a method.
+parameters:
+  # target is position 1 (not 0) on purpose: the executor emits flag params
+  # before positions >= 1, and grpcurl (Go's flag package) stops parsing flags
+  # at the first operand. Keeping -plaintext/-insecure ahead of host:port is what
+  # makes them take effect.
+  - name: "target"
+    type: "string"
+    description: "host:port of the gRPC endpoint (e.g. api.example.com:443)"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification (TLS only; not valid with plaintext)"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace, for a target that requires mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "The client certificate's private key (PEM) in the sandbox workspace; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate(s) (PEM) in the sandbox workspace to verify the target with, instead of the system roots"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "protoset"
+    type: "workspace-path"
+    description: |
+      Descriptor set file(s) in the sandbox workspace, one per line: compiled
+      FileDescriptorSets, e.g. from `protoc --descriptor_set_out` or this tool's
+      `protoset_out`. Used instead of server reflection. Not with `proto`.
+    required: false
+    flag: "-protoset"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "proto"
+    type: "workspace-path"
+    description: |
+      .proto source file(s) in the sandbox workspace, one per line, relative to
+      `import_path`. Used instead of server reflection. Not with `protoset`.
+    required: false
+    flag: "-proto"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "import_path"
+    type: "workspace-path"
+    description: "Directories in the sandbox workspace that `proto` files and their imports are found in, one per line (default: the workspace)"
+    required: false
+    flag: "-import-path"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "protoset_out"
+    type: "workspace-path"
+    description: |
+      Write the descriptors this call lists or describes (from reflection, or from
+      `proto`) to this file in the sandbox workspace, as a descriptor set that
+      grpc-call, grpc-web-call and grpc-fuzz can take as `protoset`.
+    required: false
+    flag: "-protoset-out"
+    format: "flag"
+  - name: "mode"
+    type: "string"
+    description: "Reflection action: 'list' (services, or a service's methods) or 'describe' (symbol descriptor)"
+    required: false
+    default: "list"
+    options: ["list", "describe"]
+    position: 2
+    format: "positional"
+  - name: "symbol"
+    type: "string"
+    description: "Optional fully-qualified symbol: a service (pkg.v1.Service) or method (pkg.v1.Service/Method)"
+    required: false
+    position: 3
+    format: "positional"

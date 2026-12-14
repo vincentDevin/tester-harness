@@ -1,0 +1,149 @@
+name: "grpc-web-call"
+command: "grpc-probe"
+args: ["web-call"]
+enabled: true
+touches_target: true
+# Exit 1 is a call that got no answer: the JSON's "error" says why, so it is a
+# readable result. A reply with a non-OK grpc-status is an answer (exit 0).
+# Usage errors are exit 2 and stay errors.
+allowed_exit_codes: [1]
+short_description: "Invoke a gRPC-Web method through its gateway (high-risk, approval-gated; keyless, native)"
+description: |
+  grpc-web-call invokes one gRPC-Web method — the browser-facing gRPC that a
+  gateway (Envoy, a grpc-web proxy) translates for a gRPC service — and reports
+  what came back at each layer the gateway can get wrong: the HTTP status, the
+  CORS and gRPC response headers, each reply message, the trailer frame and the
+  grpc-status it carries. It is grpc-probe's `web-call` mode.
+
+  Like grpc-call, this is a TARGET-MUTATING primitive: the method may change
+  state on the server. It is classified high risk and, under an engagement's
+  approval policy, is held for operator approval before it runs.
+
+  **Messages:** without a schema, pass the request as base64 protobuf bytes in
+  `data_base64` (an empty message by default), and replies are read field by
+  field. With the service's descriptor set in the sandbox workspace (`protoset`,
+  e.g. saved by grpc-reflect's `protoset_out`), pass the request as JSON in
+  `data`, and replies are read as JSON. A reply with fields the schema does not
+  name is shown field by field, with a note, rather than as JSON without them.
+
+  **Wire:** `application/grpc-web+proto` by default; set `text` for
+  `application/grpc-web-text` (base64). Unary and server-streaming methods;
+  gRPC-Web has no client streaming.
+
+  **Transport:** TLS by default; `plaintext` for HTTP. `insecure` skips
+  certificate verification; `cacert` verifies against a CA in the workspace;
+  `cert` and `key` present a client certificate for mutual TLS.
+
+  **Metadata / credentials:** pass request metadata as `headers`, one
+  `key: value` per line. Header values are redacted in the recorded argv.
+
+  **Use Cases:**
+  - Check that a gateway maps a backend's status to trailers correctly, and
+    what CORS it allows a browser origin.
+  - Call a method with no credentials to check whether the gateway lets it
+    through unauthenticated.
+
+  **Examples:**
+  - raw, empty request:  target `api.example.com:443`, method `pkg.v1.Svc/Get`
+  - by schema:           target `api.example.com:443`, method `pkg.v1.Svc/Get`,
+                         protoset `api.protoset`, data `{"id":"1"}`
+  - text, over HTTP:     target `198.51.100.10:8080`, method `pkg.v1.Svc/Get`,
+                         plaintext `true`, text `true`
+parameters:
+  # Flags come before target/method (positions 1 and 2): web-call parses its
+  # flags with Go's flag package, which stops at the first operand.
+  - name: "plaintext"
+    type: "bool"
+    description: "Call over cleartext HTTP instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification (TLS only)"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace, for mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "The client certificate's private key (PEM) in the sandbox workspace"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate(s) (PEM) in the sandbox workspace to verify the target with"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "text"
+    type: "bool"
+    description: "Send and expect application/grpc-web-text (base64)"
+    required: false
+    flag: "-text"
+    format: "flag"
+  - name: "headers"
+    type: "string"
+    description: |
+      Request metadata, one `key: value` per line. Each line is sent as a header.
+      Header values are redacted in the recorded argv.
+    required: false
+    flag: "-header"
+    format: "repeated-flag"
+    delimiter: "\n"
+    sensitive: true
+  - name: "protoset"
+    type: "workspace-path"
+    description: "The service's descriptor set in the sandbox workspace: encodes `data` and reads replies"
+    required: false
+    flag: "-protoset"
+    format: "flag"
+  - name: "data"
+    type: "string"
+    description: "The request message as protobuf JSON (needs `protoset`)"
+    required: false
+    flag: "-data"
+    format: "flag"
+  - name: "data_base64"
+    type: "string"
+    description: "The request message as base64 protobuf bytes (no schema needed)"
+    required: false
+    flag: "-data-base64"
+    format: "flag"
+  - name: "timeout"
+    type: "int"
+    description: "Seconds the call may take (default 30, at most 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "template"
+    template: "{flag}={value}s"
+  - name: "max_messages"
+    type: "int"
+    description: "How many reply messages to read (default 100, at most 1000)"
+    required: false
+    default: 100
+    min: 1
+    max: 1000
+    flag: "-max-messages"
+    format: "combined"
+  - name: "target"
+    type: "string"
+    description: "host:port of the gRPC-Web endpoint (e.g. api.example.com:443)"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "method"
+    type: "string"
+    description: "Fully-qualified method to invoke: pkg.v1.Service/Method"
+    required: true
+    position: 2
+    format: "positional"

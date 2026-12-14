@@ -1,0 +1,33 @@
+{
+  "avatar_url": "https://example.invalid/a.png",
+  "embeds": [
+    {
+      "color": 10038562,
+      "description": "critical-severity finding recorded (engagement 3)",
+      "fields": [
+        {
+          "inline": true,
+          "name": "Severity",
+          "value": "critical"
+        },
+        {
+          "inline": true,
+          "name": "Kind",
+          "value": "vulnerability_recorded"
+        },
+        {
+          "inline": true,
+          "name": "Tool",
+          "value": "record_vulnerability"
+        },
+        {
+          "inline": true,
+          "name": "Engagement",
+          "value": "3"
+        }
+      ],
+      "title": "[CRITICAL] Finding: SQL injection in /login"
+    }
+  ],
+  "username": "tester-harness"
+}

@@ -1,0 +1,151 @@
+name: "gitlab-api"
+command: "python3"
+enabled: true
+short_description: "GitLab REST API client (token from env, never in arguments)"
+description: |
+  Authenticated wrapper for the GitLab REST API. Reads the personal access token
+  from the GITLAB_API_TOKEN environment variable so secrets never appear in
+  tool execution arguments or logs.
+
+  **Use Cases:**
+  - Enumerate users, groups, projects, merge requests, issues
+  - Read CI/CD configuration and variables (with permission)
+  - Inspect repository contents through the API instead of `git clone`
+  - Validate access-control assumptions against an in-scope GitLab instance
+
+  **Setup (before running):**
+  Add to the harness environment (for docker compose, the .env file it reads):
+    GITLAB_API_TOKEN=<personal access token>
+  Then restart the harness. The token is then available inside the container automatically.
+
+  **Examples:**
+  - List projects:    method=GET, path=/projects?per_page=20
+  - Get user:         method=GET, path=/users?username=root
+  - Read file:        method=GET, path=/projects/42/repository/files/README.md/raw?ref=main
+  - Get CI variables: method=GET, path=/projects/42/variables
+args:
+  - "-c"
+  - |
+    import json
+    import os
+    import sys
+    import urllib.parse
+    import urllib.request
+
+    raw_args = sys.argv[1:]
+    user_agent = ""
+    pos_args = []
+    i = 0
+    while i < len(raw_args):
+        arg = raw_args[i]
+        if arg == "--user-agent" and i + 1 < len(raw_args):
+            user_agent = raw_args[i + 1].strip()
+            i += 2
+            continue
+        if arg.startswith("--user-agent="):
+            user_agent = arg.split("=", 1)[1].strip()
+            i += 1
+            continue
+        pos_args.append(arg)
+        i += 1
+    if len(pos_args) < 3:
+        sys.stderr.write("Usage: base_url method path [json_body]\n")
+        sys.exit(2)
+
+    base_url = pos_args[0].rstrip("/")
+    method = pos_args[1].upper()
+    path = pos_args[2]
+    body_arg = pos_args[3] if len(pos_args) > 3 else ""
+
+    token = os.environ.get("GITLAB_API_TOKEN", "").strip()
+    if not token:
+        sys.stderr.write(
+            "GITLAB_API_TOKEN env var not set. Add it to the harness environment "
+            "(the .env file docker compose reads) and restart the harness.\n"
+        )
+        sys.exit(1)
+
+    if not path.startswith("/"):
+        path = "/" + path
+    if not path.startswith("/api/"):
+        path = "/api/v4" + path
+
+    url = base_url + path
+    headers = {
+        "PRIVATE-TOKEN": token,
+        "Accept": "application/json",
+    }
+    if user_agent:
+        headers["User-Agent"] = user_agent
+
+    data = None
+    if body_arg.strip():
+        try:
+            json.loads(body_arg)
+            data = body_arg.encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        except json.JSONDecodeError as exc:
+            sys.stderr.write(f"json_body must be valid JSON: {exc}\n")
+            sys.exit(2)
+
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            status = resp.status
+            content_type = resp.headers.get("Content-Type", "")
+            payload = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        content_type = exc.headers.get("Content-Type", "") if exc.headers else ""
+        payload = exc.read().decode("utf-8", errors="replace")
+    except Exception as exc:
+        sys.stderr.write(f"Request failed: {exc}\n")
+        sys.exit(1)
+
+    print(f"HTTP {status}")
+    if "application/json" in content_type:
+        try:
+            print(json.dumps(json.loads(payload), indent=2)[:8000])
+        except json.JSONDecodeError:
+            print(payload[:8000])
+    else:
+        print(payload[:8000])
+parameters:
+  - name: "base_url"
+    type: "string"
+    description: "GitLab base URL (e.g. https://gitlab.example.com or https://gitlab.com)"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "method"
+    type: "string"
+    description: "HTTP method"
+    required: true
+    options:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "DELETE"
+      - "PATCH"
+    default: "GET"
+    position: 1
+    format: "positional"
+  - name: "path"
+    type: "string"
+    description: |
+      API path. Either "/api/v4/..." (full) or "/projects/42" (auto-prefixed with /api/v4).
+      Examples: "/projects?per_page=20", "/users?username=root", "/projects/42/issues"
+    required: true
+    position: 2
+    format: "positional"
+  - name: "json_body"
+    type: "string"
+    description: "Optional JSON body for POST/PUT/PATCH (omit for GET/DELETE)"
+    required: false
+    position: 3
+    format: "positional"
+
+opsec:
+  noise: "low"
+  ua_flag: "--user-agent"
+  ua_template: "{ua}"

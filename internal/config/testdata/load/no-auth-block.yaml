@@ -1,0 +1,8 @@
+# Fixture: no auth: block at all — PersistAuthPassword rewrites the file
+# unchanged and returns nil, so Load reports GeneratedPasswordPersisted=true
+# even though the password was never written.
+server:
+  host: 127.0.0.1
+  port: 8080
+log:
+  level: info

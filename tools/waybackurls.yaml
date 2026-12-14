@@ -1,0 +1,53 @@
+name: "waybackurls"
+command: "waybackurls"
+enabled: true
+passive: true
+short_description: "Retrieve historical URLs from the Wayback Machine"
+description: |
+  waybackurls retrieves historical URLs for a target domain from the Wayback Machine.
+
+  **Main Features:**
+  - Historical URL discovery
+  - Version retrieval
+  - Subdomain support
+
+  **Use Cases:**
+  - Historical URL collection
+  - Bug bounty reconnaissance
+  - Security testing
+  - Content discovery
+parameters:
+  - name: "domain"
+    type: "string"
+    description: "Target domain"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "get_versions"
+    type: "bool"
+    description: "Retrieve URLs for all versions"
+    required: false
+    flag: "-get-versions"
+    format: "flag"
+    default: false
+  - name: "no_subs"
+    type: "bool"
+    description: "Exclude subdomains"
+    required: false
+    flag: "-no-subs"
+    format: "flag"
+    default: false
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional waybackurls arguments. Used to pass waybackurls options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

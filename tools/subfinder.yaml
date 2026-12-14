@@ -1,0 +1,45 @@
+name: "subfinder"
+command: "subfinder"
+enabled: true
+passive: true
+short_description: "Passive subdomain discovery tool using multiple data sources"
+description: |
+  Subfinder is a passive subdomain discovery tool that discovers subdomains by querying multiple data sources.
+
+  **Main Features:**
+  - Passive subdomain discovery
+  - Multiple data source integration
+  - Fast scanning
+  - Supports API key configuration
+
+  **Use Cases:**
+  - Subdomain enumeration
+  - Asset discovery
+  - Bug bounty reconnaissance
+  - Penetration testing information gathering
+parameters:
+  - name: "domain"
+    type: "string"
+    description: "Target domain"
+    required: true
+    flag: "-d"
+    format: "flag"
+  - name: "silent"
+    type: "bool"
+    description: "Silent mode"
+    required: false
+    default: true
+    flag: "-silent"
+    format: "flag"
+  - name: "all_sources"
+    type: "bool"
+    description: "Use all data sources"
+    required: false
+    default: false
+    flag: "-all"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional Subfinder arguments"
+    required: false
+    format: "positional"

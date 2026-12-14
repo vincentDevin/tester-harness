@@ -1,0 +1,21 @@
+{
+  "platform": "tester-harness",
+  "kind": "vulnerability_recorded",
+  "severity": "critical",
+  "title": "[CRITICAL] Finding: SQL injection in /login",
+  "summary": "critical-severity finding recorded (engagement 3)",
+  "event": {
+    "id": "evt-golden",
+    "type": "vulnerability_recorded",
+    "source": "agent",
+    "tool_name": "record_vulnerability",
+    "engagement_id": 3,
+    "target_id": "target-1",
+    "title": "SQL injection in /login",
+    "severity": "critical",
+    "payload": {
+      "finding_id": 11
+    },
+    "created_at": "2023-11-14T22:13:20Z"
+  }
+}

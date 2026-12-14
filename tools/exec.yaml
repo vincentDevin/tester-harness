@@ -1,0 +1,117 @@
+name: "exec"
+command: "sh"
+args: ["-c"]
+enabled: true
+short_description: "System command execution tool for running Shell commands and system operations (use with caution)"
+description: |
+  System command execution tool for running Shell commands and system operations.
+
+  **Main Functions:**
+  - Execute arbitrary Shell commands
+  - Supports shells such as bash, sh, etc.
+  - Can specify working directory
+  - Returns command execution results
+
+  **Use Cases:**
+  - System administration and maintenance
+  - Automated script execution
+  - File operations and processing
+  - System information collection
+
+  **Security Warnings:**
+  - ⚠️ This tool can execute arbitrary system commands, posing security risks
+  - ⚠️ Should only be used in controlled environments
+  - ⚠️ All command executions will be logged
+  - ⚠️ It is recommended to limit the scope of executable commands
+  - ⚠️ Do not execute untrusted commands
+
+  **Rules of engagement:**
+  - When an engagement scope is active, this command is held to the same
+    rules-of-engagement gate as every other tool: every host/URL argument
+    (across pipelines and lists) must be inside scope, and deny-lists, time
+    windows, rate limits and approvals all apply.
+  - Under an active scope, shell/command substitution and variable expansion
+    ($(...), backticks, ${...}, $VAR, <(...)) are rejected, because they can
+    resolve a target at runtime that scope cannot verify. Pass literal in-scope
+    targets instead. With no active engagement scope, the command runs as-is.
+parameters:
+  - name: "command"
+    type: "string"
+    description: |
+      The system command to execute. Can be any valid Shell command.
+
+      **Format Requirements:**
+      - Complete Shell command
+      - Can include pipes, redirections, and other Shell features
+      - Supports environment variables
+
+      **Example Values:**
+      - Simple command: "ls -la"
+      - With pipe: "ps aux | grep nginx"
+      - File operation: "cat /etc/passwd"
+      - Network command: "curl http://example.com"
+      - System info: "uname -a"
+      - Find files: "find /var/log -name '*.log'"
+
+      **Notes:**
+      - The command will be executed in the specified shell
+      - Ensure correct command syntax
+      - Be aware of security implications of commands
+      - Required parameter, cannot be empty
+    required: true
+    position: 0
+    format: "positional"
+  - name: "shell"
+    type: "string"
+    description: |
+      The Shell type to use, defaulting to sh.
+
+      **Allowed Values:**
+      - sh: Standard Shell (default)
+      - bash: Bash Shell
+      - zsh: Z Shell
+      - Other shells available on the system
+
+      **Example Values:**
+      - "sh" (default)
+      - "bash"
+      - "zsh"
+
+      **Notes:**
+      - Ensure the specified shell is available on the system
+      - Command syntax may vary slightly between different shells
+    required: false
+    default: "sh"
+  - name: "workdir"
+    type: "string"
+    description: |
+      Working directory for command execution. If not specified, the current working directory is used.
+
+      **Format Requirements:**
+      - Absolute or relative path
+      - Directory must exist
+
+      **Example Values:**
+      - "/tmp"
+      - "/var/log"
+      - "./data"
+      - "/home/user/project"
+
+      **Notes:**
+      - Ensure the directory exists and is accessible
+      - Relative paths are relative to the program's running directory
+    required: false
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional exec arguments. Used to pass exec options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters are separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

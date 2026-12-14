@@ -1,0 +1,47 @@
+# Binaries & build artifacts
+/harness
+/harness-stdio
+/harness-signoff
+/harness-cli
+*.exe
+tmp/
+/data/
+
+# Local config & logs
+.env
+/docker-compose.override.yml
+*.log
+config.yaml.backup
+/config.yaml
+/config.local.yaml
+
+# Test / coverage / build artifacts (produced by CI)
+/report.xml
+/report-windows.xml
+/coverage.out
+/coverage.filtered.out
+/coverage.xml
+/govulncheck-report.txt
+/dist/
+
+# Qodana local caches and reports (the reviewed baseline is committed)
+/.qodana/cache/
+/.qodana/results/
+/qodana-results/
+
+# Local working docs stay untracked via .git/info/exclude.
+
+# Build artifact
+/grpc-probe
+
+# Local client configs written by `harness-cli setup` (they carry the HTTP token)
+/.mcp.json
+/.cursor/
+/opencode.json
+
+# Local build output
+/bin/
+/.env.bak*
+
+# Operator signing key written by `harness-cli signoff keygen`
+/operator.key

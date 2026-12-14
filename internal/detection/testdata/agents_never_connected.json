@@ -1,0 +1,19 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "id": "007",
+        "name": "freshly-enrolled",
+        "ip": "10.0.40.10",
+        "status": "never_connected",
+        "lastKeepAlive": "9999-12-31T23:59:59+00:00",
+        "dateAdd": "2026-09-06T11:00:00+00:00"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected agents information was returned",
+  "error": 0
+}

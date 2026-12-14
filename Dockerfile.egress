@@ -1,0 +1,15 @@
+# Per-engagement egress gateway (see scripts/egress/gateway.sh).
+
+# The capture proxy (cmd/capture-proxy), standard library only.
+FROM golang:1.27.5-trixie AS capture-proxy
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/capture-proxy ./cmd/capture-proxy
+
+FROM alpine:3.24.4
+# The published tag lags its repo's security fixes; upgrade before adding packages.
+RUN apk upgrade --no-cache && apk add --no-cache dnsmasq-dnssec-nftset nftables iproute2 su-exec && \
+    addgroup -S -g 3128 capture && adduser -S -D -H -u 3128 -G capture -s /sbin/nologin capture
+COPY --from=capture-proxy /out/capture-proxy /usr/local/bin/capture-proxy
+COPY scripts/egress/gateway.sh /usr/local/bin/egress-gateway
+ENTRYPOINT ["/usr/local/bin/egress-gateway"]

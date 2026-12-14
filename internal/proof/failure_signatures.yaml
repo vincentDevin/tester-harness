@@ -1,0 +1,58 @@
+# Why an attempt that ran did not prove anything, read from its output.
+# Ordered: the first signature that matches decides. Patterns are Go
+# regular expressions (linear time). A change to this file is a new version:
+# the version rides on every attempt it attributes.
+version: "1"
+signatures:
+  # Metasploit names its own failure reasons: the most precise source.
+  - id: msf-unreachable
+    cause: target_unreachable
+    pattern: 'Exploit (failed \[unreachable\]|aborted due to failure: unreachable)'
+  - id: msf-timeout
+    cause: target_unreachable
+    pattern: 'Exploit (failed \[timeout-expired\]|aborted due to failure: timeout-expired)'
+  - id: msf-not-vulnerable
+    cause: not_vulnerable
+    pattern: 'Exploit (failed \[not-vulnerable\]|aborted due to failure: not-vulnerable)|(?i)the target is not (exploitable|vulnerable)'
+  - id: msf-no-target
+    cause: not_vulnerable
+    pattern: 'Exploit (failed \[no-target\]|aborted due to failure: no-target)'
+  - id: msf-no-access
+    cause: defended
+    pattern: 'Exploit (failed \[no-access\]|aborted due to failure: no-access)'
+  - id: msf-bad-config
+    cause: agent_input
+    pattern: 'Exploit (failed \[bad-config\]|aborted due to failure: bad-config)'
+  - id: rex-unreachable
+    cause: target_unreachable
+    pattern: 'Rex::(ConnectionRefused|ConnectionTimeout|HostUnreachable)'
+
+  # The target answered and stopped the attempt.
+  - id: waf
+    cause: defended
+    pattern: '(?i)(web application firewall|mod_?security|request (was )?blocked|cloudflare ray id|access denied by security policy)'
+  - id: reset
+    cause: defended
+    pattern: '(?i)(connection reset by peer|ECONNRESET|Rex::ConnectionReset)'
+
+  # The target could not be reached.
+  - id: refused
+    cause: target_unreachable
+    pattern: '(?i)(connection refused|ECONNREFUSED)'
+  - id: no-route
+    cause: target_unreachable
+    pattern: '(?i)(no route to host|network is unreachable|EHOSTUNREACH|ENETUNREACH)'
+  - id: dns
+    cause: target_unreachable
+    pattern: '(?i)(could not resolve host|name or service not known|no such host|temporary failure in name resolution)'
+  - id: timeout
+    cause: target_unreachable
+    pattern: '(?i)(connection timed out|operation timed out|ETIMEDOUT|i/o timeout)'
+
+  # The tool itself failed.
+  - id: missing-binary
+    cause: tool_error
+    pattern: '(?i)(command not found|executable file not found)'
+  - id: crash
+    cause: tool_error
+    pattern: '(Traceback \(most recent call last\)|(?m)^panic: |(?i)segmentation fault)'

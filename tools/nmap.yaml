@@ -1,0 +1,105 @@
+name: "nmap"
+command: "nmap"
+args: ["-sT", "-sV", "-sC"]
+enabled: true
+short_description: "Network scanning tool used to discover network hosts, open ports, and services"
+description: |
+  Network mapping and port scanning tool used to discover hosts, services, and open ports in a network.
+
+  **Main Functions:**
+  - Host Discovery: Detects active hosts on the network
+  - Port Scanning: Identifies open ports on target hosts
+  - Service Identification: Detects service types and versions running on ports
+  - OS Detection: Identifies the operating system type of target hosts
+  - Vulnerability Detection: Uses NSE scripts to detect common vulnerabilities
+
+  **Usage Scenarios:**
+  - Network asset discovery and enumeration
+  - Security assessment and penetration testing
+  - Network troubleshooting
+  - Port and service auditing
+
+  **Precautions:**
+  - Use -sT (TCP connection scan) instead of -sS (SYN scan), because -sS requires root privileges
+  - Scan speed depends on network latency and target response
+  - Some scans may be detected by firewalls or IDS
+  - Ensure you have permission to scan the target network
+parameters:
+  - name: "target"
+    type: "string"
+    description: |
+      Target IP address or domain name. Can be a single IP, IP range, CIDR format, or domain name.
+
+      **Example values:**
+      - Single IP: "192.168.1.1"
+      - IP range: "192.168.1.1-100"
+      - CIDR: "192.168.1.0/24"
+      - Domain: "example.com"
+      - URL: "https://example.com" (domain part will be automatically extracted)
+
+      **Precautions:**
+      - If a URL is provided, the domain part will be automatically extracted
+      - Ensure the target address format is correct
+      - Required parameter, cannot be empty
+    required: true
+    position: 0
+    format: "positional"
+  - name: "ports"
+    type: "string"
+    description: |
+      Port range to scan. Can be a single port, port range, comma-separated list of ports, or special values.
+
+      **Example values:**
+      - Single port: "80"
+      - Port range: "1-1000"
+      - Multiple ports: "80,443,8080,8443"
+      - Combined: "80,443,8000-9000"
+      - Common ports: "1-1024"
+      - All ports: "1-65535"
+      - Fast scan: "80,443,22,21,25,53,110,143,993,995"
+
+      **Precautions:**
+      - If not specified, will scan the default 1000 common ports
+      - Scanning all ports (1-65535) will be very time-consuming
+      - Recommended to scan common ports first, then decide whether to scan all ports based on results
+    required: false
+    flag: "-p"
+    format: "flag"
+  - name: "scan_type"
+    type: "string"
+    description: |
+      Scan type options. Can override the default scan type.
+
+      **Common options:**
+      - "-sV": Version detection
+      - "-sC": Default script scan
+      - "-sS": SYN scan (requires root privileges)
+      - "-sT": TCP connection scan (default)
+      - "-sU": UDP scan
+      - "-A": Comprehensive scan (OS detection, version detection, script scan, route tracing)
+
+      **Precautions:**
+      - Multiple options can be combined, separated by spaces, e.g.: "-sV -sC"
+      - Default already includes "-sT -sV -sC"
+      - If this parameter is specified, it will replace the default scan type
+    required: false
+    format: "template"
+    template: "{value}"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Nmap parameters. Used to pass Nmap options not defined in the parameter list.
+
+      **Example values:**
+      - "--script vuln": Run vulnerability detection scripts
+      - "-O": OS detection
+      - "-T4": Time template (0-5, higher number means faster)
+      - "--max-retries 3": Maximum retry count
+      - "-v": Verbose output
+
+      **Precautions:**
+      - Multiple parameters separated by spaces
+      - Ensure parameter format is correct to avoid command injection
+      - This parameter will be directly appended to the end of the command
+    required: false
+    format: "positional"

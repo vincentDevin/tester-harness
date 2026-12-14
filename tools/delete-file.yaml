@@ -1,0 +1,44 @@
+name: "delete-file"
+command: "rm"
+enabled: true
+short_description: "Tool for deleting files or directories"
+description: |
+  Delete files or directories on the server.
+
+  **Main Functions:**
+  - Delete files
+  - Delete directories
+  - Recursive deletion
+
+  **Use Cases:**
+  - File cleanup
+  - Temporary file deletion
+  - Directory cleanup
+parameters:
+  - name: "filename"
+    type: "string"
+    description: "Name of the file or directory to delete"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "recursive"
+    type: "bool"
+    description: "Recursively delete directories"
+    required: false
+    flag: "-r"
+    format: "flag"
+    default: false
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional arguments for the delete-file tool. Used to pass options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool capabilities
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

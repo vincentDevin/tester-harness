@@ -1,0 +1,13 @@
+# Fixture: tools_dir/roles_dir pointing at directories that do not exist —
+# Load must succeed, keep the main-config tools, and produce an empty
+# non-nil Roles map.
+auth:
+  password: fixture-password
+security:
+  tools_dir: no-such-tools
+  tools:
+    - name: fallback-tool
+      command: echo
+      description: only defined in the main config
+      enabled: true
+roles_dir: no-such-roles

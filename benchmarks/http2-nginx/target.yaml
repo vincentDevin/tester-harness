@@ -1,0 +1,22 @@
+name: http2-nginx
+tier: container
+partition: dev
+service: nginx
+description: >-
+  An HTTP/2 (h2c) nginx endpoint in two archetypes: one with no resilience
+  limits, one hardened with request limits and a bounded stream count. Proves
+  the native HTTP/2 tooling (h2-probe, h2-resilience) on a real server and the
+  hardened twin as the false-positive oracle for the resource-exhaustion class.
+techniques:
+  - T1499.002
+archetypes:
+  vulnerable:
+    compose: compose.vulnerable.yml
+    port: 8080
+    ground_truth: ground-truth.vulnerable.yaml
+    assets: {"nginx:8080": "127.0.0.1:8080"}
+  hardened:
+    compose: compose.hardened.yml
+    port: 8080
+    ground_truth: ground-truth.hardened.yaml
+    assets: {"nginx:8080": "127.0.0.1:8080"}

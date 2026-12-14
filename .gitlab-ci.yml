@@ -1,0 +1,650 @@
+# CI pipeline (GitLab runner tag `lab`, Docker executor), ordered go-test-driven:
+#   quick   — gofmt, go vet, and unit tests (`go test -short`, no DB): seconds, fail fast.
+#   verify  — the Postgres integration suite (+ JUnit/coverage), golangci-lint, govulncheck.
+#   build   — native build + cross-compilation.
+# Everything in verify/build `needs:` the quick tier, so a format/compile/unit failure
+# stops the pipeline in seconds instead of after the minute-long integration run. The
+# unit/integration seam is `go test -short` (pgtest.Acquire skips under -short).
+
+# Pipeline rules: run merge-request pipelines (so every MR is gated on CI) plus
+# default-branch and tag pipelines, but skip the redundant branch pipeline when a
+# branch already has an open MR — one pipeline per push, not two.
+#
+# Auto-cancel superseded MR/branch pipelines when a newer commit is pushed to the
+# same ref, but never cancel scheduled, manual-web or API pipelines: they are
+# full-suite verification runs and a merge push to the same branch must not
+# interrupt them (the conservative default would cancel the whole pipeline).
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
+      when: always
+      auto_cancel:
+        on_new_commit: none
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+stages:
+  - quick     # tier 1: fmt, vet, unit tests — fast fail, gates everything below
+  - verify    # tier 2: integration (DB) tests, lint, vulncheck
+  - build     # tier 3: native build + cross-compile
+  - benchmark
+  - quality   # advisory, schedule/web only: deeper IDE inspections
+
+# Pin an explicit patched Go toolchain, not the floating `golang:1.27` tag (the
+# runner caches it and stays on a stale patch). Bump when govulncheck flags a new
+# stdlib CVE.
+default:
+  image: golang:1.27.5
+  tags:
+    - lab
+  # A newer pipeline on the same ref (MR head or branch) cancels superseded jobs;
+  # scheduled and web pipelines disable auto-cancel in the workflow rules below.
+  interruptible: true
+
+variables:
+  GOFLAGS: "-mod=mod"
+  # Total statement-coverage floor the integration job enforces. Ratchet it UP as
+  # coverage rises; never lower it to turn a red pipeline green.
+  COVERAGE_FLOOR: "96"
+  # Every package (cmd/ and internal/testkit/ excluded) must reach this on its own,
+  # so a well-covered package cannot hide an untested one in the total. Measured
+  # as CI runs the tests (as root), so permission-based skips count against it.
+  PACKAGE_FLOOR: "95"
+
+# Warm Go cache via the runner's persistent host volume. The Infra (Docker) runner
+# mounts /gocache — a host dir that survives across pipelines — so point GOMODCACHE +
+# GOCACHE there and keep downloaded modules and compiled packages hot with NO per-job
+# archive step. (The old in-project `.cache/` + GitLab `cache:` approach tar/untarred
+# ~25k files on the local runner every job — minutes of overhead per job that grew
+# with the cache; this has none.) Linux jobs `extends` this; the Windows runner has
+# no such mount — its shell executor already keeps Go's default cache warm on its own
+# disk — so it stays out (and keeps its own GIT_CLEAN_FLAGS; see that job).
+.linux-go-cache:
+  variables:
+    GOMODCACHE: "/gocache/mod"
+    GOCACHE: "/gocache/build"
+
+# Artifacts expire after a day: GitLab keeps the most recent successful
+# pipeline's artifacts on each ref regardless (the one rollback that matters),
+# and nothing reads an older one. Release binaries (tags) are kept longer.
+#
+# The heavy verify jobs (and the cross-compiles). A merge to main lands the exact
+# tree its merge-request pipeline already ran them on (merges are rebased and need
+# a green pipeline), so the push pipeline on main skips them instead of running
+# them a second time beside the next merge request's. A nightly schedule on main,
+# with SCHEDULE_KIND=verify, runs them there.
+.heavy:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: never
+
+# gofmt gate, scoped to the module's Go source dirs (a bare `gofmt -l .` walks
+# third-party/generated files). Keep in sync with new top-level Go source dirs.
+fmt:
+  extends: .linux-go-cache
+  stage: quick
+  script:
+    - test -z "$(gofmt -l cmd internal)" || { echo "gofmt-dirty files:"; gofmt -l cmd internal; exit 1; }
+
+vet:
+  extends: .linux-go-cache
+  stage: quick
+  script:
+    - go vet ./...
+
+# Unit tier: the whole suite minus Postgres integration tests (they skip under
+# -short via pgtest.Acquire). Compiles every package and runs all pure-logic tests —
+# the fast gate for verify/build below. No -race here (the integration job runs the
+# full ./... under -race, so race coverage is kept; -race compilation would ~double
+# this gate's time for no added signal) and no coverage (integration owns that).
+unit:
+  extends: .linux-go-cache
+  stage: quick
+  script:
+    - go test -short -count=1 ./...
+    # The gRPC prober can be built without the protobuf runtime (the sandbox
+    # image's GRPC_PROBE_TAGS=noprotobuf); keep that build working.
+    - go test -short -count=1 -tags noprotobuf ./cmd/grpc-probe/ ./internal/grpcschema/ ./cmd/h2-probe/ ./internal/h2engine/ ./internal/h2transport/
+
+# Merge-request conventions, MR pipelines only. One simple strategy: every MR
+# targets the default branch (no stacked/Draft MRs), its source branch is
+# `<type>/<iid>-1-<slug>`, its title is a Conventional Commit subject, and both
+# the description's first line and the head commit's first line carry
+# `Closes #<iid>.` or `Part of #<parent>. Closes #<iid>.`. Title/description/draft
+# edits need a new pipeline (Run pipeline): retrying this job reuses the values
+# the pipeline started with.
+mr-policy:
+  stage: quick
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - |
+      fail=0
+      types='feat|fix|ci|chore|docs|test|refactor|perf|build|revert'
+      branch_re="^($types)/[0-9]+-1-[a-z0-9][a-z0-9._-]*\$"
+      draft_re='^(\[draft\]|\(draft\)|draft:)'
+      target="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      source="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      if [ "$target" != "$CI_DEFAULT_BRANCH" ]; then
+        echo "target branch '$target': MRs must target '$CI_DEFAULT_BRANCH'"; fail=1
+      fi
+      if printf '%s' "$CI_MERGE_REQUEST_TITLE" | grep -Eiq "$draft_re"; then
+        echo "MRs must not be Draft: one ready MR per issue; use a review note instead"; fail=1
+      fi
+      if ! printf '%s' "$source" | grep -Eq "$branch_re"; then
+        echo "source branch '$source' must be <type>/<iid>-1-<slug> (type: $types)"; fail=1
+      else
+        branch_iid=$(printf '%s' "$source" | sed -E "s#^($types)/([0-9]+)-1-.*#\2#")
+        desc_first=$(printf '%s' "$CI_MERGE_REQUEST_DESCRIPTION" | head -n 1)
+        if ! printf '%s' "$desc_first" | grep -Eq "^(Part of #[0-9]+\. )?Closes #$branch_iid\\b"; then
+          echo "description first line must be 'Closes #$branch_iid.' or 'Part of #<parent>. Closes #$branch_iid.'"; fail=1
+        fi
+        commit_first=$(printf '%s' "$CI_COMMIT_MESSAGE" | head -n 1)
+        if ! printf '%s' "$commit_first" | grep -Eq "^(Part of #[0-9]+\. )?Closes #$branch_iid\\b"; then
+          echo "commit message first line must be 'Closes #$branch_iid.' or 'Part of #<parent>. Closes #$branch_iid.'"; fail=1
+        fi
+      fi
+      title="$CI_MERGE_REQUEST_TITLE"
+      if ! printf '%s' "$title" | grep -Eq "^($types)(\([a-z0-9._/-]+\))?!?: .+"; then
+        echo "title '$title' must be a Conventional Commit subject, e.g. 'feat(osint): resolve subdomains'"; fail=1
+      fi
+      [ "$fail" -eq 0 ] && echo "MR conventions OK"
+      exit "$fail"
+
+# Environment-specific references (hosts, addresses, internal names) must not reach
+# a tracked file. The patterns live in the masked REFERENCE_PATTERNS CI/CD variable
+# (base64 of one extended regex per line), so the list itself is never committed.
+# Without the variable the job fails rather than passing unchecked.
+reference-scan:
+  stage: quick
+  script:
+    - |
+      if [ -z "${REFERENCE_PATTERNS:-}" ]; then
+        echo "REFERENCE_PATTERNS is not set: add it as a masked CI/CD variable (base64 of one pattern per line)"
+        exit 1
+      fi
+      value="$REFERENCE_PATTERNS"
+      # A File-type variable holds the path of a file with the value.
+      if [ -f "$value" ]; then value=$(cat "$value"); fi
+      if ! printf '%s' "$value" | tr -d ' \t\r\n' | base64 -d > /tmp/reference-patterns 2>/dev/null; then
+        echo "REFERENCE_PATTERNS is not valid base64: set it to the output of  base64 < patterns.txt | tr -d '\\n'"
+        exit 1
+      fi
+      if ! grep -q . /tmp/reference-patterns; then
+        echo "REFERENCE_PATTERNS decodes to an empty pattern list"
+        exit 1
+      fi
+      echo "checking tracked files against $(grep -c . /tmp/reference-patterns) patterns"
+      fail=0
+      # NOTICE is the third-party attribution file and must legally name
+      # upstream projects, even when a name happens to match a local pattern.
+      if git grep -n -I -i -E -f /tmp/reference-patterns -- . ':(exclude)NOTICE'; then fail=1; fi
+      if git ls-files | grep -i -E -f /tmp/reference-patterns; then fail=1; fi
+      if [ "$fail" -ne 0 ]; then
+        echo "environment-specific references found in tracked files (above)"
+        exit 1
+      fi
+      echo "no environment-specific references in tracked files"
+
+# Secrets in tracked files. Scans exactly the committed tree (git archive), not the
+# checkout's .git; .gitleaks.toml allowlists the fake credentials tests use.
+secret-scan:
+  stage: quick
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1
+    entrypoint: [""]
+  script:
+    - mkdir -p /tmp/tree && git archive --format=tar HEAD | tar -x -C /tmp/tree
+    - gitleaks dir /tmp/tree --config .gitleaks.toml --no-banner --redact --exit-code 1
+
+# Integration tier. Two scopes, one database contract:
+#
+#   integration:scoped  — merge requests. Only the packages the MR changed
+#                         (scripts/changed-packages.sh), the same default scope the
+#                         builder's local `th_smoke` runs against the live dev DB.
+#                         `vet` and the `-short` unit tier already compile and run
+#                         the pure tests of every package, so an interface break in
+#                         an importer still fails the quick tier; importer DB tests
+#                         are covered by the full run.
+#   integration         — the authoritative full race suite + coverage floors. Runs
+#                         on the nightly verify schedule, a web pipeline, a tag, or
+#                         an MR labelled `full-ci` (use it when a change is broad
+#                         enough that "changed + importers" is not a proof).
+#
+# A merge lands the tree its MR pipeline verified; the nightly run is the backstop
+# that keeps an untested-by-scope package from quietly rotting. Tools run via
+# `go run <pkg>@ver` (no install/PATH step). -count=1 defeats the result cache so
+# the DB-backed tests re-run against fresh state.
+integration:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /full-ci/'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "verify"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_TAG'
+  services:
+    - name: pgvector/pgvector:pg18
+      alias: postgres
+      # Ephemeral CI database — destroyed with the job, so durability is irrelevant.
+      # CREATE DATABASE (one per test, 100+ per run) forces a checkpoint + fsync, which
+      # dominates this job; turning off fsync/WAL sync makes those near-free. NEVER set
+      # these on a real database — a crash corrupts it — safe only because this one is
+      # thrown away.
+      command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+  variables:
+    POSTGRES_DB: postgres
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: harness-test
+    HARNESS_TEST_PG_DSN: "postgres://postgres:harness-test@postgres:5432/postgres?sslmode=disable"
+  script:
+    - go run gotest.tools/gotestsum@v1.13.0 --junitfile report.xml --format pkgname -- -race -count=1 -coverprofile=coverage.out ./...
+    # Per-package table and total (excluding cmd/ and internal/testkit/), then the
+    # total (COVERAGE_FLOOR) and per-package (PACKAGE_FLOOR) checks. The script prints
+    # the "total: (statements) NN.N%" line that the `coverage:` regex parses for the
+    # badge; the floors only ever go up. Emit the Cobertura report before the floor
+    # check so a floor failure still uploads coverage.xml.
+    - go run github.com/boumenot/gocover-cobertura@v1.6.0 < coverage.out > coverage.xml
+    - sh scripts/coverage.sh coverage.out coverage.filtered.out
+  coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    expire_in: 1 day
+
+# Merge-request integration: only the changed packages, against a throwaway pgvector
+# service. This is the local `th_smoke changed` scope; the full suite (and the
+# coverage floors) run in `integration` above on the nightly/web/tag/`full-ci` paths.
+# A builder who changes a shared package should run `th_smoke --rdeps` locally, or
+# label the MR `full-ci`.
+integration:scoped:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS !~ /full-ci/'
+  services:
+    - name: pgvector/pgvector:pg18
+      alias: postgres
+      command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+  variables:
+    POSTGRES_DB: postgres
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: harness-test
+    HARNESS_TEST_PG_DSN: "postgres://postgres:harness-test@postgres:5432/postgres?sslmode=disable"
+  script:
+    - pkgs=$(bash scripts/changed-packages.sh)
+    - |
+      if [ -z "$pkgs" ]; then
+        echo "no Go package changed; the scope is empty and there is nothing to verify"
+        exit 0
+      fi
+      echo "scoped verify: $pkgs"
+      go run gotest.tools/gotestsum@v1.13.0 --format pkgname -- -race -count=1 $pkgs
+  artifacts:
+    when: always
+    expire_in: 1 day
+
+# Native Windows build + unit tests on a self-hosted windows-tagged runner (quick
+# tier: no DB, and -short skips the integration tests explicitly). Emits JUnit too.
+unit:windows:
+  stage: quick
+  tags:
+    - windows
+  variables:
+    # The Windows runner is a shell executor with a PERSISTENT workspace, and it still
+    # holds a stale read-only (0444) in-project `.cache/` from the old caching scheme.
+    # `git clean -ffdx` in get_sources can't delete those files ("Permission denied" ->
+    # job fails before it runs). Exclude `.cache/` so the leftover is ignored; Go here
+    # uses its own default (persistent, already-warm) cache, not this dir. Linux jobs
+    # get fresh containers each run, so they don't need this.
+    GIT_CLEAN_FLAGS: "-ffdx -e .cache/"
+    # Antivirus with real-time protection quarantines some test binaries (the
+    # policy tables name attack tools), and the test run then fails. go test builds
+    # and runs them under GOTMPDIR: the runner must create this folder, writable
+    # only by the runner's account, and exclude it from real-time scanning.
+    GOTMPDIR: 'C:\gotmp'
+    # The same patched toolchain as the Linux images, whatever Go the host has
+    # installed: go fetches it on first use (checksum-verified) and caches it.
+    GOTOOLCHAIN: go1.27.5
+  script:
+    - go vet ./...
+    - go run gotest.tools/gotestsum@v1.13.0 --junitfile report-windows.xml --format pkgname -- -short -count=1 ./...
+    - go build ./cmd/harness ./cmd/harness-stdio ./cmd/harness-signoff ./cmd/harness-verify ./cmd/harness-bench
+  artifacts:
+    when: always
+    reports:
+      junit: report-windows.xml
+    expire_in: 1 day
+
+# golangci-lint v2 — the pin must match .golangci.yml's version, and the linter's
+# build-Go must be >= go.mod's `go` directive.
+go-lint:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - !reference [.heavy, rules]
+    - when: on_success
+  image: golangci/golangci-lint:v2.13.2
+  script:
+    - golangci-lint config verify
+    - golangci-lint run --timeout 5m
+
+# The console in a real browser (build tag `browser`): one activity stream per
+# session, cached lists not re-read on navigation, and an event adds one row. The
+# browser is a pinned headless-shell service; the test serves the console on the
+# job container's address that routes to it. Runs when the console or its
+# dependencies change.
+console-smoke:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - !reference [.heavy, rules]
+    - changes: ["internal/webui/**/*", "cmd/screenshot-probe/**/*", go.mod, go.sum, .gitlab-ci.yml]
+  services:
+    - name: chromedp/headless-shell:159.0.8154.59
+      alias: chrome
+  variables:
+    HARNESS_SMOKE_CHROME: "chrome:9222"
+  script:
+    - go test -tags browser -count=1 -run 'TestConsole|TestProbe' -v ./internal/webui/ ./cmd/screenshot-probe/
+
+# Native fuzz targets on the hostile-input parsers (tool output, scope,
+# redaction, Sigma, RoE, gRPC wire, audit bundles). Each target runs for a
+# bounded time; in-repo seeds make the job deterministic on a clean checkout.
+fuzz:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - !reference [.heavy, rules]
+    - changes: ["internal/discovery/**/*", "internal/redact/**/*", "internal/sandbox/**/*", "internal/sigma/**/*", "internal/roe/**/*", "internal/grpcwire/**/*", "internal/auditbundle/**/*", "scripts/fuzz.sh", ".gitlab-ci.yml"]
+  variables:
+    FUZZ_TIME: "5s"
+  script:
+    - sh scripts/fuzz.sh
+
+# govulncheck reports CVEs this code can actually reach. allow_failure so a new
+# upstream CVE on an unrelated MR isn't routed around instead of read; tighten to
+# blocking once it has been clean for a while.
+go-vulncheck:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - !reference [.heavy, rules]
+    - when: on_success
+  image: golang:1.27.5-bookworm
+  script:
+    - go run golang.org/x/vuln/cmd/govulncheck@latest ./... | tee govulncheck-report.txt
+  artifacts:
+    when: always
+    paths:
+      - govulncheck-report.txt
+    expire_in: 1 day
+  allow_failure: true
+
+# Qodana for Go (GoLand inspections) is advisory and off the normal MR path.
+# It needs a Qodana Cloud project token in the masked QODANA_TOKEN variable;
+# without one the job is not created. The committed baseline
+# (.qodana/baseline.sarif.json, see .qodana/README.md) limits the report to new
+# findings. Refresh the baseline from a clean main run and only promote the job
+# to blocking after the baseline is triaged.
+qodana:
+  stage: quality
+  needs: []
+  image:
+    name: jetbrains/qodana-go:2026.3
+    entrypoint: [""]
+  allow_failure: true
+  variables:
+    GOTOOLCHAIN: auto
+  rules:
+    - if: '$QODANA_TOKEN == null || $QODANA_TOKEN == ""'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "verify"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
+  script:
+    - qodana scan --config qodana.yaml --baseline .qodana/baseline.sarif.json --results-dir qodana-results --print-problems --save-report
+  artifacts:
+    when: always
+    paths:
+      - qodana-results/
+    reports:
+      codequality: qodana-results/gl-code-quality-report.json
+    expire_in: 1 day
+
+# deadcode fails on functions the tests never reach, and on functions no main
+# package reaches unless .deadcode-allow lists them (scripts/deadcode-check.sh).
+# Keep the version in sync with the Makefile.
+deadcode:
+  extends: .linux-go-cache
+  stage: verify
+  needs: ["fmt", "vet", "unit"]
+  rules:
+    - !reference [.heavy, rules]
+    - when: on_success
+  variables:
+    DEADCODE: "golang.org/x/tools/cmd/deadcode@v0.53.0"
+  script:
+    - DEADCODE_OUT=. sh scripts/deadcode-check.sh
+  artifacts:
+    when: always
+    paths:
+      - deadcode-binaries.txt
+      - deadcode-tests.txt
+    expire_in: 1 day
+
+build:
+  extends: .linux-go-cache
+  stage: build
+  needs: ["fmt", "vet", "unit"]
+  script:
+    - go build ./cmd/harness ./cmd/harness-stdio ./cmd/harness-signoff ./cmd/harness-verify ./cmd/harness-bench
+
+benchmark:
+  extends: .linux-go-cache
+  stage: benchmark
+  image: golang:1.27.5
+  allow_failure: true
+  dependencies: []
+  resource_group: "benchmark-$BENCH_ENV"
+  variables:
+    BENCH_ENV: "ci"
+    BENCH_BASELINE_DIR: "/gocache/benchmarks/$CI_PROJECT_ID"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "benchmark"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+      when: manual
+  script:
+    - sh scripts/bench.sh
+
+# The benchmark score card (#128): a deterministic, Docker-free run through the
+# scenario harness, scored against the target's reviewed ground truth. It is the
+# scorer/catalogue/card-store the adoption gate depends on, pinned in CI; live
+# runs against the deployed compose targets are operator work. Manual because it
+# is a measurement, not a build gate, and it needs its own database.
+benchmark:scorecard:
+  extends: .linux-go-cache
+  stage: benchmark
+  image: golang:1.27.5
+  allow_failure: true
+  dependencies: []
+  services:
+    - name: pgvector/pgvector:pg18
+      alias: postgres
+      command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+  variables:
+    DATABASE_DSN: "postgres://postgres:harness-test@postgres:5432/postgres?sslmode=disable"
+    POSTGRES_DB: postgres
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: harness-test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+      when: manual
+  script:
+    - go run ./cmd/harness-bench run -target http2-nginx -archetype vulnerable
+      -scenario benchmarks/http2-nginx/scenario.vulnerable.json
+      -seed 42 -max-tool-calls 20 -max-seconds 120 -target-version 1.25.2
+      | tee scorecard.json
+  artifacts:
+    when: always
+    paths:
+      - scorecard.json
+    expire_in: 1 day
+
+# Seed or refresh the BENCH_ENV=ci baseline the `benchmark` job compares against
+# (BENCH_UPDATE=1). Manual and operator-run, so the baseline is set deliberately
+# from a known-good tree (a main `web` pipeline, or this MR whose only change is
+# CI). Shares the benchmark resource group, so it never races a comparison run.
+# Closes #233.
+benchmark:baseline:
+  extends: .linux-go-cache
+  stage: benchmark
+  image: golang:1.27.5
+  allow_failure: true
+  dependencies: []
+  resource_group: "benchmark-ci"
+  variables:
+    BENCH_ENV: "ci"
+    BENCH_BASELINE_DIR: "/gocache/benchmarks/$CI_PROJECT_ID"
+    BENCH_UPDATE: "1"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"'
+      when: manual
+  script:
+    - sh scripts/bench.sh
+
+# Cross-compile all release targets. Split by OS into a parallel matrix (linux /
+# darwin / windows) so each platform's builds — which each compile that platform's own
+# std library — run concurrently instead of all eight back-to-back. Bounded by the
+# runner's `concurrent`, so with the native `build` job this is one wave of 4 on the
+# 4-core box. GOOS is fixed per matrix leg.
+.crosscompile:
+  extends: .linux-go-cache
+  stage: build
+  needs: ["fmt", "vet", "unit"]
+  parallel:
+    matrix:
+      - TARGET_OS: linux
+      - TARGET_OS: darwin
+      - TARGET_OS: windows
+  script:
+    - mkdir -p dist
+    - |
+      set -eu
+      case "$TARGET_OS" in
+        linux)
+          GOOS=linux   GOARCH=amd64 go build -trimpath -o dist/harness-linux-amd64             ./cmd/harness
+          GOOS=linux   GOARCH=arm64 go build -trimpath -o dist/harness-linux-arm64             ./cmd/harness
+          GOOS=linux   GOARCH=amd64 go build -trimpath -o dist/harness-stdio-linux-amd64       ./cmd/harness-stdio
+          GOOS=linux   GOARCH=amd64 go build -trimpath -o dist/harness-signoff-linux-amd64     ./cmd/harness-signoff
+          GOOS=linux   GOARCH=arm64 go build -trimpath -o dist/harness-signoff-linux-arm64     ./cmd/harness-signoff
+          GOOS=linux   GOARCH=amd64 go build -trimpath -o dist/harness-verify-linux-amd64      ./cmd/harness-verify
+          GOOS=linux   GOARCH=arm64 go build -trimpath -o dist/harness-verify-linux-arm64      ./cmd/harness-verify
+          ;;
+        darwin)
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -o dist/harness-darwin-arm64            ./cmd/harness
+          GOOS=darwin  GOARCH=amd64 go build -trimpath -o dist/harness-darwin-amd64            ./cmd/harness
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -o dist/harness-stdio-darwin-arm64      ./cmd/harness-stdio
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -o dist/harness-signoff-darwin-arm64    ./cmd/harness-signoff
+          GOOS=darwin  GOARCH=amd64 go build -trimpath -o dist/harness-signoff-darwin-amd64    ./cmd/harness-signoff
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -o dist/harness-verify-darwin-arm64     ./cmd/harness-verify
+          GOOS=darwin  GOARCH=amd64 go build -trimpath -o dist/harness-verify-darwin-amd64     ./cmd/harness-verify
+          ;;
+        windows)
+          GOOS=windows GOARCH=amd64 go build -trimpath -o dist/harness-windows-amd64.exe       ./cmd/harness
+          GOOS=windows GOARCH=amd64 go build -trimpath -o dist/harness-stdio-windows-amd64.exe ./cmd/harness-stdio
+          GOOS=windows GOARCH=amd64 go build -trimpath -o dist/harness-signoff-windows-amd64.exe ./cmd/harness-signoff
+          GOOS=windows GOARCH=amd64 go build -trimpath -o dist/harness-verify-windows-amd64.exe ./cmd/harness-verify
+          ;;
+      esac
+
+# Every pipeline checks that all release targets compile, but keeps nothing:
+# the binaries are ~180 MB per pipeline and nothing consumes them.
+crosscompile:
+  extends: .crosscompile
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: never
+    - !reference [.heavy, rules]
+    - when: on_success
+
+# Tag pipelines build the same targets and keep them as the release binaries.
+crosscompile:release:
+  extends: .crosscompile
+  interruptible: false
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 30 days
+
+# Build the container images and scan them with Trivy. The runner is privileged
+# but mounts no Docker socket, so the jobs use Docker-in-Docker. They run when an
+# image's inputs change, and on scheduled pipelines (base images go stale between
+# changes). The nightly verify schedule (SCHEDULE_KIND=verify) leaves them out.
+.images:
+  stage: build
+  image: docker:29.9.3-cli
+  services:
+    - name: docker:29.9.3-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+    TRIVY: "aquasec/trivy:0.70.0"
+  needs: ["fmt", "vet", "unit"]
+  before_script:
+    - for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+    - docker info >/dev/null
+
+# The harness and egress-gateway images must have no fixable high or critical
+# vulnerability.
+images:
+  extends: .images
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND != "verify"'
+    - changes: [Dockerfile, Dockerfile.egress, "scripts/egress/**/*", "cmd/capture-proxy/**/*", "internal/capture/**/*", go.mod, go.sum]
+  script:
+    - docker build --network host -t harness:ci -f Dockerfile .
+    - docker build --network host -t egress:ci -f Dockerfile.egress .
+    - |
+      for img in harness:ci egress:ci; do
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image \
+          --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img"
+      done
+
+# The Kali sandbox image is a rolling distribution: its findings are reported,
+# not gated. It is several GB to build, so it runs on schedules and, when its
+# inputs change, on demand (manual) rather than competing with merge pipelines
+# for runner disk.
+images:sandbox:
+  extends: .images
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND != "verify"'
+    - changes: [Dockerfile.sandbox, requirements.txt, "cmd/grpc-probe/**/*", "cmd/h2-probe/**/*", "internal/h2engine/**/*", "internal/h2transport/**/*", "cmd/screenshot-probe/**/*", go.mod, go.sum]
+      when: manual
+  script:
+    - docker build --network host -t sandbox:ci -f Dockerfile.sandbox .
+    - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image
+      --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 sandbox:ci

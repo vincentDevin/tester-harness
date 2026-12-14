@@ -1,0 +1,65 @@
+name: "masscan"
+command: "masscan"
+enabled: true
+short_description: "High-speed internet-scale port Scanning tool"
+description: |
+  Masscan is a high-speed port Scanning tool that can scan the entire internet in minutes.
+
+  **Key Features:**
+  - Extremely high Scanning speed
+  - Large-scale network Scanning support
+  - Banner grabbing
+  - Configurable scan rate
+
+  **Use Cases:**
+  - Large-scale network Scanning
+  - Internet-scale Scanning
+  - Fast port discovery
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target IP address or CIDR range"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "ports"
+    type: "string"
+    description: "Port range (e.g.: 1-65535)"
+    required: false
+    flag: "-p"
+    format: "flag"
+    default: "1-65535"
+  - name: "rate"
+    type: "int"
+    description: "Packets per second"
+    required: false
+    flag: "--rate"
+    format: "flag"
+    default: 1000
+  - name: "interface"
+    type: "string"
+    description: "Network interface"
+    required: false
+    flag: "-e"
+    format: "flag"
+  - name: "banners"
+    type: "bool"
+    description: "Enable banner grabbing"
+    required: false
+    flag: "--banners"
+    format: "flag"
+    default: false
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional masscan arguments. Used to pass masscan options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

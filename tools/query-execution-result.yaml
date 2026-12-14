@@ -1,0 +1,131 @@
+name: "query_execution_result"
+command: "internal:query_execution_result"
+enabled: true
+short_description: "Query tool execution results, supporting pagination, search, and filtering of large result sets"
+description: |
+  Query the stored output of an earlier tool call, with pagination, search and filtering. The output of every call bound to an engagement is stored (redacted) as evidence, so a large result can be read on demand instead of all at once.
+
+  **Main Features:**
+  - Pagination: Browse a large result page by page
+  - Full-text Search: Find rows containing a keyword
+  - Conditional Filtering: Keep only rows matching a condition (e.g., rows containing "error")
+  - Metadata: Each response reports the tool, total size and total row count
+
+  **Workflow:**
+  1. Run a tool bound to an engagement
+  2. Take the `execution_id` from that call's result metadata (`_meta.execution_id`)
+  3. Browse the output with pagination, search for keywords, or apply filter conditions
+
+  **Notes:**
+  - Only calls bound to an engagement are stored; other execution ids return an error
+  - By default, 100 rows are returned per page; this can be adjusted via the `limit` parameter (max 500)
+  - Search and filtering can be combined: the filter is applied first, then the search
+parameters:
+  - name: "execution_id"
+    type: "string"
+    description: |
+      The ID of the tool execution whose output to query.
+
+      **How to Obtain:**
+      - Every tool result carries it in its metadata as `_meta.execution_id`
+      - Example: "550e8400-e29b-41d4-a716-446655440000"
+
+      **Notes:**
+      - `execution_id` is case-sensitive
+    required: true
+    format: "positional"
+    position: 0
+  - name: "page"
+    type: "integer"
+    description: |
+      The page number to query. Counting starts from 1.
+
+      **Format Requirements:**
+      - Positive integer starting from 1
+      - If not specified, defaults to 1 (first page)
+
+      **Example Values:**
+      - 1 (First page, default)
+      - 2 (Second page)
+      - 10 (Tenth page)
+
+      **Notes:**
+      - Page numbers cannot be less than 1
+      - If the specified page number exceeds the total pages, an empty result is returned
+      - It is recommended to query the first page first to understand the result structure before deciding whether to view other pages
+    required: false
+    default: 1
+  - name: "limit"
+    type: "integer"
+    description: |
+      Number of rows returned per page. Controls the amount of data returned in a single query.
+
+      **Format Requirements:**
+      - Positive integer; recommended range: 10-500
+      - If not specified, defaults to 100 rows
+
+      **Example Values:**
+      - 50 (50 rows per page)
+      - 100 (100 rows per page, default)
+      - 200 (200 rows per page)
+
+      **Notes:**
+      - A smaller `limit` reduces token consumption per query
+      - A larger `limit` reduces the number of queries but increases the data volume returned per query
+      - Adjust based on actual needs to balance query count and data volume
+    required: false
+    default: 100
+  - name: "search"
+    type: "string"
+    description: |
+      Search keyword. Searches for rows containing this keyword in the results.
+
+      **Format Requirements:**
+      - Any string
+      - Search is case-sensitive
+      - Supports partial matching
+
+      **Example Values:**
+      - "open" (Searches for rows containing "open", e.g., open ports)
+      - "error" (Searches for rows containing "error")
+      - "CVE-2023" (Searches for rows containing CVE numbers)
+      - "80/tcp" (Searches for specific ports)
+
+      **Use Cases:**
+      - Quickly locate key information
+      - Find entries of specific types
+      - Filter content of interest
+
+      **Notes:**
+      - Search is performed across all rows and may return multiple pages of results
+      - Search results are also returned with pagination
+      - Can combine with `page` and `limit` parameters to control returned results
+      - If both `search` and `filter` are specified, `filter` is applied first, then search is performed on the filtered results
+    required: false
+  - name: "filter"
+    type: "string"
+    description: |
+      Filter condition. Returns only rows containing this keyword.
+
+      **Format Requirements:**
+      - Any string
+      - Filtering is case-sensitive
+      - Supports partial matching
+
+      **Example Values:**
+      - "error" (Returns only rows containing "error")
+      - "warning" (Returns only rows containing "warning")
+      - "open" (Returns only rows containing "open")
+      - "200" (Returns only rows containing "200", e.g., HTTP status codes)
+
+      **Use Cases:**
+      - View error information only
+      - View results of specific statuses only
+      - Filter out uninteresting content
+
+      **Notes:**
+      - Filtering is performed across all rows and may return multiple pages of results
+      - Filtered results are also returned with pagination
+      - Can combine with `page` and `limit` parameters to control returned results
+      - If both `search` and `filter` are specified, `filter` is applied first, then search is performed on the filtered results
+    required: false

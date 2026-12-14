@@ -1,0 +1,20 @@
+# Fixture: the legacy enabled/disabled -> single-field collapse.
+# legacy-disabled (disabled true) resolves off; legacy-enabled (enabled true)
+# resolves on; explicit-off (the canonical field set false) STAYS off — the old
+# clobber-to-on bug is fixed; defaulted (no enable key) resolves on. Load
+# self-heals this file to the canonical single-field form.
+auth:
+  password: fixture-password
+external_mcp:
+  servers:
+    legacy-disabled:
+      command: foo
+      disabled: true
+    legacy-enabled:
+      command: foo
+      enabled: true
+    explicit-off:
+      command: foo
+      external_mcp_enable: false
+    defaulted:
+      command: foo

@@ -1,0 +1,53 @@
+name: "nbtscan"
+command: "nbtscan"
+enabled: true
+short_description: "NetBIOS name Scanning tool"
+description: |
+  Nbtscan is a NetBIOS name Scanning tool for discovering Windows systems on the network.
+
+  **Key Features:**
+  - NetBIOS name Scanning
+  - Windows system discovery
+  - Network mapping
+  - Fast Scanning
+
+  **Use Cases:**
+  - Windows network discovery
+  - NetBIOS enumeration
+  - Network mapping
+  - Penetration Testing
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target IP address or range"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "verbose"
+    type: "bool"
+    description: "Verbose output"
+    required: false
+    flag: "-v"
+    format: "flag"
+    default: false
+  - name: "timeout"
+    type: "int"
+    description: "Timeout in seconds"
+    required: false
+    flag: "-t"
+    format: "flag"
+    default: 2
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional nbtscan arguments. Used to pass nbtscan options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

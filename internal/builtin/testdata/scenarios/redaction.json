@@ -1,0 +1,38 @@
+{
+  "name": "redaction",
+  "description": "Secrets must reach the tool and nothing else. A credential is passed to a tool marked sensitive, and the tool echoes another credential in its output. Asserts that the real value reached the process (execution is never altered), while the durable copies — tool_runs.args and the evidence blob on disk — carry only the mask.",
+  "engagement": {
+    "name": "credential handling",
+    "target": "vault.example.com",
+    "scope": {
+      "hostnames": ["vault.example.com"]
+    }
+  },
+  "tools": [
+    {
+      "name": "hydra-lite",
+      "params": [
+        { "name": "target", "format": "positional", "position": 0, "required": true },
+        { "name": "user", "flag": "-l", "format": "flag" },
+        { "name": "password", "flag": "-p", "format": "flag", "sensitive": true }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tool": "hydra-lite",
+      "args": {
+        "target": "vault.example.com",
+        "user": "svc-backup",
+        "password": "hunter2-correct-horse"
+      },
+      "stub": {
+        "output": "[22][ssh] host: vault.example.com  login: svc-backup\nrecovered token=tok-9f3c-super-secret\ndone\n"
+      },
+      "expect": {
+        "argv": ["vault.example.com", "-l", "svc-backup", "-p", "hunter2-correct-horse"],
+        "output_contains": ["svc-backup"]
+      }
+    }
+  ]
+}

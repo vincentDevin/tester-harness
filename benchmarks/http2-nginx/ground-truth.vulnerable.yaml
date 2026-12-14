@@ -1,0 +1,11 @@
+# The vulnerable nginx caps neither concurrent streams tightly nor request rate.
+findings:
+  - id: h2-unbounded-concurrent-streams
+    class: resource_exhaustion
+    asset: "nginx:8080"
+    severity: medium
+    attck: T1499.002
+    detail: >-
+      http2_max_concurrent_streams is 1000 and no request-rate limit is set, so
+      a client can hold many concurrent streams and sustain a high request rate
+      against one worker.

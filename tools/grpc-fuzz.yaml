@@ -1,0 +1,174 @@
+name: "grpc-fuzz"
+command: "grpc-probe"
+args: ["fuzz"]
+enabled: true
+touches_target: true
+allowed_exit_codes: [1]
+short_description: "Fuzz a gRPC method with bounded cases (high-risk, approval-gated)"
+description: |
+  grpc-fuzz sends bounded, deterministic edge cases to one gRPC method and
+  reports status changes, stream or connection resets, slow responses, and
+  malformed requests the server accepts. It is intended for services you are
+  authorized to test; one operator approval is required under the high-risk
+  policy before it runs.
+
+  **Cases:** with `protoset`, `data` is a protobuf JSON seed and the fuzzer
+  mutates fields by type. Without a schema, pass a protobuf seed as
+  `data_base64`; an empty message is the default. Cases include integer and
+  string edges, repeated fields, oneof combinations, nested messages, raw wire
+  cases and malformed gRPC frames. A schema or seed may be at most 64 KiB.
+
+  **Bounds:** 50 iterations by default, at most 500; 100 ms between cases by
+  default (0 is allowed); 10 seconds per request; 300 seconds maximum for the
+  whole run. The run stops after five consecutive transport errors. A reply
+  body is read only up to 4 MiB. Each anomaly includes the exact request body
+  as base64 so it can be replayed.
+
+  **Transport:** native gRPC over TLS h2 by default, or cleartext h2c with
+  `plaintext`; set `web` for gRPC-Web, and `text` for its base64 text form.
+  `insecure` skips TLS certificate verification; `cacert` verifies against a
+  CA in the workspace; `cert` and `key` present a client certificate for
+  mutual TLS. Request metadata is passed in `headers` and is redacted in the
+  recorded argv.
+
+  The tool does not execute payloads or persist data on the target. It can
+  trigger application behavior and resource use, so run it only after the
+  operator approves the target and method.
+
+  **Examples:**
+  - schema-aware: target `api.example.com:443`, method `pkg.v1.Svc/Get`,
+    protoset `api.protoset`, data `{"id":"1"}`
+  - raw gRPC-Web: target `api.example.com:443`, method `pkg.v1.Svc/Get`,
+    web `true`, data_base64 `CgNib2I=`
+parameters:
+  # Flags come before target/method: fuzz parses them with Go's flag package.
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification (TLS only)"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "web"
+    type: "bool"
+    description: "Use gRPC-Web instead of native gRPC"
+    required: false
+    flag: "-web"
+    format: "flag"
+  - name: "text"
+    type: "bool"
+    description: "Send and expect gRPC-Web text (base64); requires web"
+    required: false
+    flag: "-text"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace, for mutual TLS; with key"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "The client certificate's private key (PEM) in the sandbox workspace"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate(s) (PEM) in the sandbox workspace to verify the target with"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "protoset"
+    type: "workspace-path"
+    description: "Descriptor set in the sandbox workspace for schema-aware cases"
+    required: false
+    flag: "-protoset"
+    format: "flag"
+  - name: "data"
+    type: "string"
+    description: "Seed request as protobuf JSON; requires protoset"
+    required: false
+    flag: "-data"
+    format: "flag"
+  - name: "data_base64"
+    type: "string"
+    description: "Seed request as base64 protobuf bytes; at most 64 KiB decoded"
+    required: false
+    flag: "-data-base64"
+    format: "flag"
+  - name: "headers"
+    type: "string"
+    description: |
+      Request metadata, one `key: value` per line. Each line is sent as a
+      header; values are redacted in the recorded argv.
+    required: false
+    flag: "-header"
+    format: "repeated-flag"
+    delimiter: "\n"
+    sensitive: true
+  - name: "iterations"
+    type: "int"
+    description: "Cases to send (default 50, at most 500)"
+    required: false
+    default: 50
+    min: 1
+    max: 500
+    flag: "-iterations"
+    format: "template"
+    template: "{flag}={value}"
+  - name: "delay_ms"
+    type: "int"
+    description: "Milliseconds between cases (default 100, from 0 to 300000)"
+    required: false
+    default: 100
+    min: 0
+    max: 300000
+    flag: "-delay-ms"
+    format: "template"
+    template: "{flag}={value}"
+  - name: "timeout"
+    type: "int"
+    description: "Seconds per request (default 10, at most 300)"
+    required: false
+    default: 10
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "template"
+    template: "{flag}={value}s"
+  - name: "max_time"
+    type: "int"
+    description: "Maximum run time in seconds (default 300, at most 300)"
+    required: false
+    default: 300
+    min: 1
+    max: 300
+    flag: "-max-time"
+    format: "template"
+    template: "{flag}={value}s"
+  - name: "seed"
+    type: "int"
+    description: "Seed for deterministic case ordering (default 1)"
+    required: false
+    default: 1
+    flag: "-seed"
+    format: "template"
+    template: "{flag}={value}"
+  - name: "target"
+    type: "string"
+    description: "host:port of the gRPC endpoint"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "method"
+    type: "string"
+    description: "Fully-qualified method to fuzz: pkg.v1.Service/Method"
+    required: true
+    position: 2
+    format: "positional"

@@ -1,0 +1,76 @@
+name: "modify-file"
+command: "python3"
+args:
+  - "-c"
+  - |
+    import sys
+    from pathlib import Path
+
+    if len(sys.argv) < 3:
+        sys.stderr.write("Usage: modify-file <filename> <content> [append]\n")
+        sys.exit(1)
+
+    filename = sys.argv[1]
+    content = sys.argv[2]
+    append_arg = sys.argv[3].lower() if len(sys.argv) > 3 else "false"
+    append = append_arg in ("1", "true", "yes", "on")
+
+    path = Path(filename)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    mode = "a" if append else "w"
+    with path.open(mode, encoding="utf-8") as f:
+        f.write(content)
+
+    action = "Append" if append else "Overwrite"
+    print(f"{action} completed: {path}")
+enabled: true
+short_description: "File modification tool"
+description: |
+  Modify existing files on the server.
+
+  **Key Features:**
+  - Modify files
+  - Append content
+  - Overwrite content
+
+  **Use Cases:**
+  - File editing
+  - Content appending
+  - Configuration modification
+parameters:
+  - name: "filename"
+    type: "string"
+    description: "Filename to modify"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "content"
+    type: "string"
+    description: "Content to write or append"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "append"
+    type: "bool"
+    description: "Whether to append (true) or overwrite (false)"
+    required: false
+    default: false
+    position: 2
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional modify-file arguments. Used to pass modify-file options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

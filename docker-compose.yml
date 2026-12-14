@@ -1,0 +1,111 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: tester-harness-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-harness}
+      POSTGRES_USER: ${POSTGRES_USER:-harness}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-harness}
+    # Not published on the host: the harness reaches it over the backend
+    # network, so a Postgres already on the host's 5432 doesn't get in the way.
+    # To reach it from the host (a native `make run`, psql), copy
+    # docker-compose.override.example.yml to docker-compose.override.yml.
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-harness} -d ${POSTGRES_DB:-harness}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  harness:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tester-harness
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox:
+        condition: service_started
+      docker-proxy:
+        condition: service_started
+    environment:
+      DATABASE_DSN: postgres://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness}?sslmode=disable
+      HARNESS_HTTP_TOKEN: ${HARNESS_HTTP_TOKEN:-}
+      # The harness reaches the Docker engine only through the filtering proxy.
+      DOCKER_HOST: tcp://docker-proxy:2375
+    # Loopback by default. Set HARNESS_BIND=0.0.0.0 to expose /mcp to other
+    # hosts, and only together with HARNESS_HTTP_TOKEN.
+    ports:
+      - "${HARNESS_BIND:-127.0.0.1}:8081:8081"
+    # The instance key, a generated admin token and evidence outlive the
+    # container: a rebuild must not replace the key that signed the audit log.
+    volumes:
+      - harness-data:/app/data
+    networks:
+      - backend
+
+  # Holds the Docker socket so the harness doesn't. It passes only the API
+  # sections the harness uses (containers, exec, networks and volumes for the
+  # engagement sandboxes) and refuses images, build, system, swarm and the rest.
+  # Not published, and not on any sandbox network.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      EXEC: 1
+      NETWORKS: 1
+      VOLUMES: 1
+      POST: 1
+      ALLOW_START: 1
+      ALLOW_STOP: 1
+      ALLOW_RESTARTS: 0
+      IMAGES: 0
+      BUILD: 0
+      SYSTEM: 0
+      INFO: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - backend
+
+  sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+    container_name: tester-harness-sandbox
+    # The shared sandbox: its image is what each engagement's own container runs
+    # (SANDBOX_IMAGE), and it serves calls made with no engagement bound.
+    # NET_ADMIN/NET_RAW are required or nmap (file-cap cap_net_admin=eip) fails
+    # to exec under Docker's default capability set.
+    security_opt:
+      - apparmor=unconfined
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    # Target-facing, so no route to the harness or Postgres: the harness drives
+    # it with `docker exec` over the Docker socket, not over the network.
+    networks:
+      - sandbox
+
+  # Build-only: the per-engagement egress gateway image (Dockerfile.egress).
+  # The harness starts one gateway per engagement; this service just exits.
+  egress:
+    build:
+      context: .
+      dockerfile: Dockerfile.egress
+    image: tester-harness-egress
+    entrypoint: ["true"]
+    restart: "no"
+    network_mode: none
+
+networks:
+  backend:
+  sandbox:
+
+volumes:
+  pgdata:
+  harness-data:

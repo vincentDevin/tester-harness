@@ -1,0 +1,13 @@
+title: "tester-harness: web-tool-user-agent"
+id: harness-web-tool-user-agent
+status: stable
+description: "Default User-Agent names the tool (e.g. 'sqlmap', 'Nuclei', 'WPScan', 'Nikto', 'ffuf', 'feroxbuster', 'gobuster', 'httpx')."
+author: tester-harness (generated from the opsec profile)
+logsource:
+    category: webserver
+detection:
+    sel:
+        user_agent|re: '(?i)\b(sqlmap|nuclei|wpscan|nikto|ffuf|feroxbuster|gobuster|httpx|nmap|masscan|dirb|wfuzz)\b'
+    condition: sel
+tags:
+    - attack.t1595.002

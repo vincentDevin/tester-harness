@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tester-harness": {
+      "type": "http",
+      "url": "http://localhost:8081/mcp",
+      "headers": {
+        "Authorization": "Bearer th_REPLACE_WITH_YOUR_CLIENT_KEY"
+      }
+    }
+  }
+}

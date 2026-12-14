@@ -1,0 +1,9 @@
+.git
+.gitignore
+tmp/
+.env
+*.log
+/harness
+/harness-stdio
+*.exe
+config.yaml.backup

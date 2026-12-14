@@ -1,0 +1,6 @@
+name: nmap
+command: nmap
+short_description: dir nmap short
+description: dir nmap
+args: ["-sT"]
+enabled: true

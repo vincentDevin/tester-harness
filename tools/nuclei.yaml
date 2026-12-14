@@ -1,0 +1,56 @@
+name: "nuclei"
+command: "nuclei"
+enabled: true
+short_description: "Fast vulnerability scanner using YAML templates for vulnerability detection"
+description: |
+  Nuclei is a fast, template-based vulnerability scanner that uses community-maintained YAML templates for vulnerability detection.
+
+  **Key Features:**
+  - Fast vulnerability scanning
+  - Template-based detection
+  - Supports multiple protocols (HTTP, TCP, DNS, etc.)
+  - Real-time result output
+  - Supports custom templates
+
+  **Use Cases:**
+  - Vulnerability scanning and discovery
+  - Security assessment
+  - Penetration testing
+  - Vulnerability verification
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target URL or IP"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "severity"
+    type: "string"
+    description: "Severity filtering (critical, high, medium, low, info)"
+    required: false
+    flag: "-s"
+    format: "flag"
+  - name: "tags"
+    type: "string"
+    description: "Tag filtering (e.g., cve, rce, lfi)"
+    required: false
+    flag: "-tags"
+    format: "flag"
+  - name: "template"
+    type: "string"
+    description: "Custom template path"
+    required: false
+    flag: "-t"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional Nuclei arguments"
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "medium"
+  ua_flag: "-H"
+  ua_template: "User-Agent: {ua}"

@@ -1,0 +1,11 @@
+title: "tester-harness: h2-engine-client-fingerprint"
+id: harness-h2-engine-client-fingerprint
+status: stable
+description: "Every connection the native HTTP/2 engine opens (h2-probe, h2-request, h2-resilience, h2-smuggle) starts the same way: SETTINGS HEADER_TABLE_SIZE 4096 and MAX_HEADER_LIST_SIZE 65536, no connection WINDOW_UPDATE, no PRIORITY, and request pseudo-headers in the order :method, :scheme, :authority, :path. Its Akamai-format fingerprint, 1:4096;6:65536|0|0|m,s,a,p, matches no browser or common client."
+author: tester-harness (generated from the opsec profile)
+logsource:
+    category: proxy
+detection:
+    sel:
+        h2_fingerprint|re: '^1:4096;6:65536\|0\|0\|m,s,a,p$'
+    condition: sel

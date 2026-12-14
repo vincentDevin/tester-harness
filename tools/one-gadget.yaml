@@ -1,0 +1,45 @@
+name: "one-gadget"
+command: "one_gadget"
+enabled: true
+short_description: "Tool for finding one-shot RCE gadgets in libc"
+description: |
+  One-gadget is a tool for finding one-shot RCE gadgets in libc.
+
+  **Key Features:**
+  - One-shot gadget search
+  - Constraint level checking
+  - Multiple libc support
+
+  **Use Cases:**
+  - CTF challenges
+  - Exploit development
+  - ROP chain simplification
+  - Security research
+parameters:
+  - name: "libc_path"
+    type: "string"
+    description: "Path to the libc binary file"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "level"
+    type: "int"
+    description: "Constraint level (0, 1, 2)"
+    required: false
+    flag: "-l"
+    format: "flag"
+    default: 1
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional one-gadget arguments. Used to pass one-gadget options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

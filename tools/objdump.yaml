@@ -1,0 +1,46 @@
+name: "objdump"
+command: "objdump"
+enabled: true
+short_description: "Binary file disassembly tool"
+description: |
+  Objdump is part of GNU binutils, used for disassembling binary files.
+
+  **Key Features:**
+  - Disassembly
+  - Symbol table display
+  - Section information display
+  - Multi-architecture support
+
+  **Use Cases:**
+  - Binary analysis
+  - Reverse engineering
+  - Program comprehension
+  - Debugging assistance
+parameters:
+  - name: "binary"
+    type: "string"
+    description: "Path to the binary file to analyze"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "disassemble"
+    type: "bool"
+    description: "Disassemble the binary file"
+    required: false
+    flag: "-d"
+    format: "flag"
+    default: true
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional objdump arguments. Used to pass objdump options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

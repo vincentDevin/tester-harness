@@ -1,0 +1,54 @@
+name: "linpeas"
+command: "linpeas.sh"
+enabled: true
+short_description: "Linux Privilege Escalation enumeration script that automatically detects common escalation paths"
+description: |
+  LinPEAS (Linux Privilege Escalation Awesome Script) is an automated Privilege Escalation enumeration script for detecting common escalation paths in Linux systems.
+
+  **Key Features:**
+  - System Information Gathering
+  - Permissions and group checks
+  - Writable file and directory detection
+  - SUID/SGID file discovery
+  - Environment variable checks
+  - Cron job analysis
+  - Network configuration checks
+  - Sensitive file discovery
+
+  **Use Cases:**
+  - Privilege Escalation during Penetration Testing
+  - Security auditing
+  - Post-Exploitation
+  - CTF competitions
+
+  **Notes:**
+  - Requires linpeas.sh script to be downloaded on the target system
+  - Execution may take a long time
+  - Output is extensive, recommended to save to a file
+parameters:
+  - name: "output"
+    type: "string"
+    description: "Output file path (optional)"
+    required: false
+    flag: "-o"
+    format: "flag"
+  - name: "fast"
+    type: "bool"
+    description: "Fast mode, skip time-consuming checks"
+    required: false
+    flag: "-fast"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional linpeas arguments. Used to pass linpeas options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"

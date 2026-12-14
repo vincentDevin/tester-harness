@@ -1,0 +1,7 @@
+identifier,asset_type,instruction,eligible_for_bounty,eligible_for_submission,availability_requirement,confidentiality_requirement,integrity_requirement,max_severity,system_tags,created_at,updated_at
+*.example.com,WILDCARD,"Example-owned assets only.",true,true,,,,critical,,2026-09-14 20:03:11 UTC,2026-09-21 14:07:31 UTC
+api.example.net,URL,"",true,true,,,,critical,,2026-09-14 18:10:43 UTC,2026-09-14 18:10:43 UTC
+example.org,URL,"",false,true,,,,high,,2026-03-25 16:12:33 UTC,2026-03-25 16:12:33 UTC
+https://git.example.net/example/core,SOURCE_CODE,"The repository.",true,true,,,,critical,,2026-02-26 18:31:10 UTC,2026-09-14 18:16:53 UTC
+com.example.android,GOOGLE_PLAY_APP_ID,"Example Android App",true,true,,,,critical,,2026-09-14 18:10:43 UTC,2026-09-14 18:10:43 UTC
+help.example.com,URL,"",false,false,,,,none,,2026-09-16 21:51:20 UTC,2026-09-16 21:51:20 UTC

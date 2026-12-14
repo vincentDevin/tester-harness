@@ -1,0 +1,140 @@
+{
+  "name": "web-engagement",
+  "description": "A clean web assessment: a scanner finds a candidate, a second independent request confirms it, coverage is recorded for what was and was not tested, and a finding is filed. Asserts that the evidence chain assembles itself (A3) with no direct linking call, that the verification gate is satisfied by genuinely independent confirmations, and that the report renders the negative space as deliberate.",
+  "engagement": {
+    "name": "Q1 web assessment",
+    "target": "app.example.com",
+    "role_id": "web-pentest",
+    "scope": {
+      "hostnames": [
+        "app.example.com",
+        "api.example.com"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "nuclei",
+      "params": [
+        {
+          "name": "target",
+          "flag": "-u",
+          "format": "flag",
+          "required": true
+        },
+        {
+          "name": "severity",
+          "flag": "-severity",
+          "format": "flag"
+        }
+      ]
+    },
+    {
+      "name": "httpx",
+      "params": [
+        {
+          "name": "url",
+          "format": "positional",
+          "position": 0,
+          "required": true
+        },
+        {
+          "name": "method",
+          "flag": "-X",
+          "format": "flag"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "tool": "nuclei",
+      "args": {
+        "target": "https://api.example.com/upload",
+        "severity": "critical,high"
+      },
+      "stub": {
+        "output": "[critical] [unauth-rce] https://api.example.com/upload\n[info] scan complete\n"
+      },
+      "expect": {
+        "argv": [
+          "-u",
+          "https://api.example.com/upload",
+          "-severity",
+          "critical,high"
+        ],
+        "output_contains": [
+          "unauth-rce"
+        ]
+      }
+    },
+    {
+      "tool": "httpx",
+      "args": {
+        "url": "https://api.example.com/uploads/probe.php",
+        "method": "GET"
+      },
+      "stub": {
+        "output": "HTTP/1.1 200 OK\nuid=33(www-data) gid=33(www-data)\n"
+      },
+      "expect": {
+        "argv": [
+          "https://api.example.com/uploads/probe.php",
+          "-X",
+          "GET"
+        ],
+        "output_contains": [
+          "www-data"
+        ]
+      }
+    },
+    {
+      "kind": "builtin",
+      "tool": "record_scope_coverage",
+      "args": {
+        "test_id": "WSTG-ATHN-01",
+        "state": "run"
+      }
+    },
+    {
+      "kind": "builtin",
+      "tool": "record_scope_coverage",
+      "args": {
+        "test_id": "WSTG-BUSL-09",
+        "state": "out_of_scope",
+        "reason": "Business-logic testing excluded by the rules of engagement."
+      }
+    },
+    {
+      "kind": "builtin",
+      "tool": "record_vulnerability",
+      "args": {
+        "title": "Unauthenticated remote code execution in upload handler",
+        "severity": "critical",
+        "vulnerability_type": "Command Injection",
+        "target": "https://api.example.com/upload",
+        "description": "The upload endpoint executes uploaded files.",
+        "proof": "Uploading a .php payload and requesting it returned the command output.",
+        "impact": "Full application compromise.",
+        "recommendation": "Reject executable content types and store uploads outside the web root.",
+        "attck_technique_id": "T1190",
+        "confirmations": [
+          {
+            "method": "Template match via nuclei (unauth-rce)",
+            "evidence": "[critical] [unauth-rce] https://api.example.com/upload"
+          },
+          {
+            "method": "Direct readback of the uploaded payload over HTTP",
+            "evidence": "GET /uploads/probe.php returned uid=33(www-data) gid=33(www-data)"
+          }
+        ]
+      },
+      "expect": {
+        "output_contains": [
+          "Finding recorded",
+          "attached as supporting evidence"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+version: "2026.3"
+linter: qodana-go
+withinDocker: false
+
+# Fetch modules before analysis; Qodana for Go builds GoLand's project model.
+bootstrap: go mod download
+
+# CI uses --baseline .qodana/baseline.sarif.json so only new findings surface.
+profile:
+  name: qodana.recommended
+  inspections:
+    - group: ALL
+      ignore:
+        - internal/webui/dist
+        - "**/*_gen.go"
+        - "**/*.golden.*"

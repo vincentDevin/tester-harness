@@ -1,0 +1,217 @@
+{
+  "engagement_id": 7,
+  "nodes": [
+    {
+      "id": "domain:example.com",
+      "kind": "domain",
+      "label": "example.com"
+    },
+    {
+      "id": "subdomain:app.example.com",
+      "kind": "subdomain",
+      "label": "app.example.com"
+    },
+    {
+      "id": "subdomain:mail.example.com",
+      "kind": "subdomain",
+      "label": "mail.example.com",
+      "unattached": true
+    },
+    {
+      "id": "subdomain:other.test",
+      "kind": "subdomain",
+      "label": "other.test",
+      "unattached": true
+    },
+    {
+      "id": "url:https://app.example.com/login",
+      "kind": "url",
+      "label": "https://app.example.com/login"
+    },
+    {
+      "id": "url:https://cdn.example.net/x",
+      "kind": "url",
+      "label": "https://cdn.example.net/x",
+      "unattached": true
+    },
+    {
+      "id": "host:1",
+      "kind": "host",
+      "label": "app.example.com",
+      "address": "192.0.2.10",
+      "hostname": "app.example.com",
+      "criticality": "crown_jewel"
+    },
+    {
+      "id": "host:2",
+      "kind": "host",
+      "label": "192.0.2.20",
+      "address": "192.0.2.20"
+    },
+    {
+      "id": "service:1/22/tcp",
+      "kind": "service",
+      "label": "22/tcp",
+      "port": 22,
+      "proto": "tcp",
+      "service": "ssh"
+    },
+    {
+      "id": "service:1/443/tcp",
+      "kind": "service",
+      "label": "443/tcp",
+      "port": 443,
+      "proto": "tcp",
+      "service": "https",
+      "version": "nginx 1.27.3"
+    },
+    {
+      "id": "finding:1",
+      "kind": "finding",
+      "label": "Stored XSS",
+      "severity": "HIGH",
+      "status": "confirmed",
+      "target": "https://app.example.com/comments"
+    },
+    {
+      "id": "finding:2",
+      "kind": "finding",
+      "label": "Open SMB share",
+      "severity": "MEDIUM",
+      "status": "open",
+      "target": "192.0.2.20"
+    },
+    {
+      "id": "finding:3",
+      "kind": "finding",
+      "label": "Exposed admin panel",
+      "unattached": true,
+      "severity": "HIGH",
+      "status": "open",
+      "target": "198.51.100.7"
+    },
+    {
+      "id": "finding:4",
+      "kind": "finding",
+      "label": "No target recorded",
+      "unattached": true,
+      "severity": "LOW",
+      "status": "open"
+    },
+    {
+      "id": "finding:5",
+      "kind": "finding",
+      "label": "Debug port",
+      "severity": "LOW",
+      "status": "open",
+      "target": "app.example.com:8080"
+    },
+    {
+      "id": "attempt:1",
+      "kind": "attempt",
+      "label": "ssh/bruteforce",
+      "target": "app.example.com:22",
+      "technique": "ssh/bruteforce",
+      "outcome": "refused"
+    },
+    {
+      "id": "attempt:2",
+      "kind": "attempt",
+      "label": "xss/stored",
+      "unattached": true,
+      "technique": "xss/stored",
+      "outcome": "planned"
+    },
+    {
+      "id": "attempt:3",
+      "kind": "attempt",
+      "label": "xss/stored",
+      "technique": "xss/stored",
+      "outcome": "succeeded",
+      "proven": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "attempt:1",
+      "to": "finding:1",
+      "rule": "finding_id",
+      "confidence": "exact"
+    },
+    {
+      "from": "attempt:1",
+      "to": "service:1/22/tcp",
+      "rule": "target_service",
+      "confidence": "exact"
+    },
+    {
+      "from": "attempt:3",
+      "to": "finding:1",
+      "rule": "finding_id",
+      "confidence": "exact"
+    },
+    {
+      "from": "finding:1",
+      "to": "finding:2",
+      "rule": "kill_chain",
+      "confidence": "declared",
+      "relation": "pivots_to",
+      "note": "same session"
+    },
+    {
+      "from": "finding:1",
+      "to": "service:1/443/tcp",
+      "rule": "target_service",
+      "confidence": "exact"
+    },
+    {
+      "from": "finding:2",
+      "to": "host:2",
+      "rule": "target_host",
+      "confidence": "exact"
+    },
+    {
+      "from": "finding:5",
+      "to": "host:1",
+      "rule": "target_host",
+      "confidence": "exact"
+    },
+    {
+      "from": "service:1/22/tcp",
+      "to": "host:1",
+      "rule": "service_of",
+      "confidence": "exact"
+    },
+    {
+      "from": "service:1/443/tcp",
+      "to": "host:1",
+      "rule": "service_of",
+      "confidence": "exact"
+    },
+    {
+      "from": "subdomain:app.example.com",
+      "to": "domain:example.com",
+      "rule": "label_suffix",
+      "confidence": "exact"
+    },
+    {
+      "from": "subdomain:app.example.com",
+      "to": "host:1",
+      "rule": "hostname",
+      "confidence": "exact"
+    },
+    {
+      "from": "subdomain:mail.example.com",
+      "to": "domain:example.com",
+      "rule": "label_suffix",
+      "confidence": "exact"
+    },
+    {
+      "from": "url:https://app.example.com/login",
+      "to": "host:1",
+      "rule": "url_host",
+      "confidence": "exact"
+    }
+  ],
+  "notice": "This asset graph is derived from the engagement's records: its scope, OSINT, discovery, findings, exploit attempts and operator-declared links. No language model produced or altered it, and the same records always give the same graph. Each edge names the rule that drew it."
+}

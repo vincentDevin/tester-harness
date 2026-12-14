@@ -1,0 +1,45 @@
+name: "strings"
+command: "strings"
+enabled: true
+short_description: "Extract strings from binary files"
+description: |
+  The Strings tool is used to extract printable strings from binary files.
+
+  **Main Features:**
+  - String extraction
+  - Configurable minimum length
+  - Support for multiple file formats
+
+  **Use Cases:**
+  - Binary analysis
+  - Malware analysis
+  - Forensic analysis
+  - Reverse engineering
+parameters:
+  - name: "file_path"
+    type: "string"
+    description: "Path to the file to analyze"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "min_len"
+    type: "int"
+    description: "Minimum string length"
+    required: false
+    flag: "-n"
+    format: "flag"
+    default: 4
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional strings arguments. Used to pass options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool features
+
+      **Notes:**
+      - Multiple arguments are separated by spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

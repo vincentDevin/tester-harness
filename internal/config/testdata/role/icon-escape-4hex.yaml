@@ -1,0 +1,5 @@
+# Single-quoted 4-hex backslash-u escape: yaml.v3 leaves it literal,
+# LoadRoleFromFile's manual decoder must turn it into the high-voltage rune.
+name: ZapRole
+icon: '\u26A1'
+enabled: true

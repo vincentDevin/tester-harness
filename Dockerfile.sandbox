@@ -1,0 +1,148 @@
+FROM golang:1.27.5-trixie AS go-tools
+
+RUN GOBIN=/tools go install github.com/OJ/gobuster/v3@v3.8.2 && \
+    GOBIN=/tools go install github.com/ffuf/ffuf/v2@v2.1.0 && \
+    GOBIN=/tools go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.9.0 && \
+    GOBIN=/tools go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.14.0 && \
+    GOBIN=/tools go install github.com/projectdiscovery/httpx/cmd/httpx@v1.9.0 && \
+    GOBIN=/tools go install github.com/hahwul/dalfox/v2@v2.13.0 && \
+    GOBIN=/tools go install github.com/projectdiscovery/interactsh/cmd/interactsh-client@v1.3.1 && \
+    GOBIN=/tools go install github.com/projectdiscovery/katana/cmd/katana@v1.6.1 && \
+    GOBIN=/tools go install github.com/hakluke/hakrawler@v0.0.0-20260805040537-52a16fe61bd1 && \
+    GOBIN=/tools go install github.com/lc/gau/v2/cmd/gau@v2.2.4 && \
+    GOBIN=/tools go install github.com/tomnomnom/waybackurls@v0.1.0 && \
+    GOBIN=/tools go install github.com/tomnomnom/anew@v0.1.1 && \
+    GOBIN=/tools go install github.com/tomnomnom/qsreplace@v0.0.3 && \
+    GOBIN=/tools go install github.com/jaeles-project/jaeles@v0.0.0-20260620125341-d40305ffe42a && \
+    GOBIN=/tools go install github.com/fullstorydev/grpcurl/cmd/grpcurl@v1.9.4
+
+# Build the harness's own probes from source: the gRPC prober, the bounded
+# native HTTP/2 engine, and the screenshot prober (which loads only allowed
+# hosts in the image's Chromium).
+FROM golang:1.27.5-trixie AS probes
+# GRPC_PROBE_TAGS=noprotobuf builds the gRPC prober without the protobuf
+# runtime: it then takes messages as bytes only, never by a schema.
+ARG GRPC_PROBE_TAGS=""
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -tags "$GRPC_PROBE_TAGS" -o /out/grpc-probe ./cmd/grpc-probe && \
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/h2-probe ./cmd/h2-probe && \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/screenshot-probe ./cmd/screenshot-probe
+
+FROM kalilinux/kali-rolling
+
+LABEL org.opencontainers.image.description="tester-harness offensive-tool sandbox"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget jq whois dnsutils netcat-openbsd iproute2 perl \
+        python3 python3-pip python3-venv \
+        kali-tools-top10 kali-tools-passwords \
+        nmap masscan nbtscan redis-tools \
+        dirb hydra john hashcat sqlmap \
+        nano vim-tiny less htop tmux procps \
+        git openssh-client iputils-ping rsync \
+        nikto wpscan wafw00f dirsearch feroxbuster wfuzz xsser \
+        amass dnsenum fierce enum4linux enum4linux-ng arp-scan unzip \
+        libimage-exiftool-perl steghide binwalk foremost \
+        binutils xxd radare2 gdb checksec \
+        ruby ruby-dev \
+        chromium fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+# Security/recon tools published only as release binaries. These are arch-aware:
+# the Kali sandbox is built on both linux/amd64 (CachyOS, CI) and linux/arm64
+# (Apple-silicon Macs), so fetch the binary matching the build arch instead of
+# hardcoding x86_64 — which previously left all four of these inert on arm64.
+RUN set -eux; \
+    gem install --no-document zsteg; \
+    ARCH="$(dpkg --print-architecture)"; \
+    case "$ARCH" in \
+        amd64) TRIVY_ARCH=Linux-64bit; TERRASCAN_ARCH=Linux_x86_64; RUST_ASSET=x86_64-linux-rustscan.tar.gz.zip ;; \
+        arm64) TRIVY_ARCH=Linux-ARM64; TERRASCAN_ARCH=Linux_arm64;  RUST_ASSET=aarch64-linux-rustscan.zip ;; \
+        *) echo "unsupported build arch: $ARCH" >&2; exit 1 ;; \
+    esac; \
+    TRIVY_VER=0.70.0; \
+    wget -qO- "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VER}/trivy_${TRIVY_VER}_${TRIVY_ARCH}.tar.gz" \
+        | tar xz -C /usr/local/bin trivy; \
+    TERRASCAN_VER=1.19.9; \
+    wget -qO- "https://github.com/tenable/terrascan/releases/download/v${TERRASCAN_VER}/terrascan_${TERRASCAN_VER}_${TERRASCAN_ARCH}.tar.gz" \
+        | tar xz -C /usr/local/bin terrascan; \
+    # x8 ships no arm64 Linux build (v4.3.0 has only x86_64), so install it on
+    # amd64 only; the harness treats x8 as optional.
+    if [ "$ARCH" = amd64 ]; then \
+        wget -qO- "https://github.com/Sh1Yo/x8/releases/download/v4.3.0/x86_64-linux-x8.gz" \
+            | gzip -dc > /usr/local/bin/x8 && chmod +x /usr/local/bin/x8; \
+    fi; \
+    # RustScan packages differ by arch: the amd64 zip wraps a .tar.gz; the arm64
+    # zip holds the bare binary. Untar if present, then find + install either way.
+    mkdir -p /tmp/rsdl; cd /tmp/rsdl; \
+    wget -q "https://github.com/bee-san/RustScan/releases/download/2.4.1/${RUST_ASSET}" -O rs.zip; \
+    unzip -q rs.zip; \
+    if ls ./*.tar.gz >/dev/null 2>&1; then tar xzf ./*.tar.gz; fi; \
+    install -m 0755 "$(find . -type f -name rustscan | head -1)" /usr/local/bin/rustscan; \
+    cd /; rm -rf /tmp/rsdl
+
+RUN mkdir -p /usr/share/seclists/Discovery/Web-Content \
+             /usr/share/seclists/Discovery/DNS \
+             /usr/share/seclists/Passwords \
+             /usr/share/wordlists/dirb && \
+    SECLISTS="https://raw.githubusercontent.com/danielmiessler/SecLists/master" && \
+    for f in \
+        "Discovery/Web-Content/common.txt" \
+        "Discovery/Web-Content/raft-medium-directories.txt" \
+        "Discovery/Web-Content/raft-medium-files.txt" \
+        "Discovery/Web-Content/directory-list-2.3-medium.txt" \
+        "Discovery/Web-Content/api/api-endpoints.txt" \
+        "Discovery/DNS/subdomains-top1million-5000.txt" \
+        "Discovery/DNS/subdomains-top1million-20000.txt" \
+        "Passwords/Common-Credentials/10k-most-common.txt" \
+        "Passwords/Common-Credentials/best1050.txt" \
+    ; do \
+        mkdir -p "/usr/share/seclists/$(dirname $f)" && \
+        wget -q --tries=2 --timeout=20 "$SECLISTS/$f" -O "/usr/share/seclists/$f" || true; \
+    done && \
+    cp /usr/share/seclists/Discovery/Web-Content/common.txt /usr/share/wordlists/dirb/common.txt && \
+    cp /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt /usr/share/wordlists/dirb/big.txt
+
+COPY --from=go-tools /tools/ /usr/local/bin/
+COPY --from=probes /out/grpc-probe /out/h2-probe /out/screenshot-probe /usr/local/bin/
+
+COPY requirements.txt /tmp/requirements.txt
+RUN set -e; \
+    python3 -m venv /opt/venv; \
+    /opt/venv/bin/pip install --no-cache-dir \
+        "filebytes @ git+https://github.com/sashs/filebytes.git@ff7492d750140288e2c3ff25b8a648719be470ce" \
+        impacket arjun requests httpx ropper checkov; \
+    /opt/venv/bin/pip install --no-cache-dir \
+        "git+https://github.com/devanshbatham/ParamSpider.git"; \
+    if [ -f /tmp/requirements.txt ]; then \
+        /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt 2>/dev/null || true; \
+    fi; \
+    rm -f /tmp/requirements.txt; \
+    # The httpx library installs an `httpx` script that would shadow
+    # ProjectDiscovery's httpx on PATH; the library stays importable.
+    rm -f /opt/venv/bin/httpx; \
+    for f in /opt/venv/bin/*; do \
+        [ -e "/usr/local/bin/${f##*/}" ] || ln -s "$f" "/usr/local/bin/${f##*/}"; \
+    done
+
+ENV PATH="/opt/venv/bin:/usr/local/bin:$PATH"
+
+# Defence in depth against hostile files from targets (containment is the real
+# control). Python leaves the script directory and cwd off sys.path, so a
+# shadowed stdlib module or sitecustomize in a downloaded tree isn't imported.
+# git never runs repository hooks or fsmonitor commands, and refuses the ext::
+# and local-file transports.
+ENV PYTHONSAFEPATH=1
+RUN git config --system core.fsmonitor false && \
+    git config --system core.hooksPath /dev/null && \
+    git config --system protocol.ext.allow never && \
+    git config --system protocol.file.allow user
+
+WORKDIR /workspace
+
+CMD ["sleep", "infinity"]

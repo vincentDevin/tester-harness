@@ -1,0 +1,39 @@
+# Full-featured tool fixture: pins Position *int 0-vs-nil, Sensitive,
+# AllowedExitCodes, Default interface{} typing, Options/Items/Delimiter
+# round-trip.
+name: scanner
+aliases: ["scanner-old", "scan-legacy"]
+command: scan
+args: ["-v", "--color=never"]
+short_description: short desc
+description: long desc
+enabled: true
+allowed_exit_codes: [1, 4]
+parameters:
+  - name: target
+    type: string
+    description: target host
+    required: true
+    position: 0
+    format: positional
+  - name: port
+    type: int
+    description: port number
+    flag: "-p"
+    format: flag
+    default: 80
+  - name: password
+    type: string
+    description: secret value
+    flag: "--pass"
+    sensitive: true
+  - name: mode
+    type: string
+    description: scan mode
+    options: ["fast", "slow"]
+    default: fast
+  - name: tags
+    type: array
+    items: string
+    description: tag list
+    delimiter: ","

@@ -1,0 +1,92 @@
+name: "h2-smuggle"
+command: "h2-probe"
+args: ["smuggle"]
+enabled: true
+touches_target: true
+requires_roe_class: request_smuggling
+short_description: "Detect HTTP/2 downgrade/desync (request smuggling) on a scoped gateway (high-risk, approval + signed RoE class)"
+description: |
+  h2-smuggle checks whether a scoped HTTP/2 front-end mis-translates a request
+  when it downgrades to HTTP/1.1 for its back-end — the request-smuggling / desync
+  class that HTTP/1 tooling cannot reach. It is **detection only and
+  self-contained**: it sends a well-formed control request and one technique-
+  specific probe (both the caller's own requests) and compares the responses, so
+  nothing another client sends is affected. The collateral-capable active variant
+  is intentionally not available in this tool.
+
+  **Techniques** (`technique`):
+  - `h2-crlf-injection` — a header value bearing CR/LF + a smuggled request line.
+  - `te-cl-conflict` — conflicting `content-length` / `transfer-encoding` framing.
+  - `h2-pseudo-abuse` — a `:path` carrying an embedded newline and request line.
+
+  The result reports the control and probe exchanges (status, body size, latency),
+  the status/latency differential, and a verdict of `none`, `desync-suspected`,
+  or `inconclusive` — a suspected verdict means the front-end treated the
+  malformed input differently, i.e. a likely desync. A probe the target rejects
+  (RST / error) is reported as `none`: the stack defended.
+
+  High-risk: it requires per-run operator approval **and** an operator-signed RoE
+  that permits the `request_smuggling` class. TLS with ALPN `h2` is the default;
+  set `plaintext` for h2c. It runs direct (the capture proxy would normalize the
+  probe); the tool result and audit record are the evidence. Run only against a
+  target in the signed Rules of Engagement.
+
+  **Example:** target `gateway.example.com:443`, technique `h2-crlf-injection`.
+parameters:
+  - name: "technique"
+    type: "string"
+    description: "Desync technique: h2-crlf-injection, te-cl-conflict, or h2-pseudo-abuse"
+    required: true
+    flag: "-technique"
+    format: "flag"
+  - name: "path"
+    type: "string"
+    description: "Origin-form base path for the control and probe requests (default /)"
+    required: false
+    flag: "-path"
+    format: "flag"
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 prior knowledge (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification for a self-signed target"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace for mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "Private key (PEM) in the sandbox workspace for mutual TLS; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate file (PEM) in the sandbox workspace"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "timeout"
+    type: "int"
+    description: "Whole-call timeout in seconds (default 30, maximum 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "flag"
+  - name: "target"
+    type: "string"
+    description: "In-scope host:port to probe"
+    required: true
+    position: 1
+    format: "positional"

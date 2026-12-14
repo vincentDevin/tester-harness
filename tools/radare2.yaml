@@ -1,0 +1,285 @@
+name: "radare2"
+command: "r2"
+enabled: true
+short_description: "Binary analysis and reverse engineering framework, supporting disassembly, debugging, and script analysis"
+description: |
+  Radare2 is a complete binary analysis and reverse engineering framework, supporting multiple architectures and file formats.
+
+  **Main Features:**
+  - Disassembly and Decompilation: Supports multiple architectures (x86, ARM, MIPS, etc.)
+  - Debugging Support: Local and remote debugging
+  - Scripting Support: Supports r2pipe scripts and r2 command scripts
+  - Multiple File Formats: ELF, PE, Mach-O, firmware, etc.
+  - Interactive Analysis: Command-line interface and visualization mode
+  - Automated Analysis: Batch analysis and script-based analysis
+
+  **Use Cases:**
+  - Binary file analysis
+  - Reverse engineering and vulnerability research
+  - Malware analysis
+  - Reverse engineering challenges in CTF competitions
+  - Firmware analysis
+  - Exploit development
+
+  **Notes:**
+  - Use the -c parameter to execute commands and exit (non-interactive mode)
+  - Use the -i parameter to execute script files
+  - Use the -q parameter for silent mode (no startup information displayed)
+  - Use the -A parameter to automatically analyze binary files
+  - Use the -d parameter to attach to a process for debugging
+parameters:
+  - name: "target"
+    type: "string"
+    description: |
+      Target file, process ID, or special value.
+
+      **Format:**
+      - File path: "/path/to/binary"
+      - Process ID: "1234" (requires -d parameter)
+      - Special values: "-" (read from stdin), "--" (interactive mode), "=" (read from environment variable)
+
+      **Example Values:**
+      - Binary file: "/tmp/vulnerable"
+      - Process debugging: "1234" (with -d)
+      - From stdin: "-"
+
+      **Notes:**
+      - Required parameter, cannot be empty
+      - If a process ID is specified, use with the -d parameter
+      - Note: radare2 requires the file path to be the last argument, so target uses position 1
+    required: true
+    position: 1
+    format: "positional"
+  - name: "commands"
+    type: "string"
+    description: |
+      Radare2 commands to execute. Can be a single command or multiple commands (separated by semicolons).
+
+      **Format:**
+      - Single command: "aaa" (auto analyze)
+      - Multiple commands: "aaa; pdf @main; VV" (analyze, disassemble main function, visualize)
+
+      **Common Commands:**
+      - "aaa": Auto analyze all functions
+      - "afl": List all functions
+      - "pdf @main": Disassemble main function
+      - "px 64": Display 64 bytes in hexadecimal
+      - "VV": Enter visualization mode
+      - "i": Display file information
+      - "iz": Display strings
+
+      **Example Values:**
+      - "aaa" (auto analyze)
+      - "aaa; pdf @main" (analyze and disassemble main function)
+      - "i; iz" (display information and strings)
+
+      **Notes:**
+      - Multiple commands are separated by semicolons (;)
+      - The program exits after executing the commands (non-interactive mode)
+    required: false
+    flag: "-c"
+    format: "flag"
+  - name: "script_file"
+    type: "string"
+    description: |
+      Path to the script file to execute. The script file contains Radare2 commands, one per line.
+
+      **Format:**
+      - Script file path: "/path/to/script.r2"
+
+      **Example Values:**
+      - "/tmp/analyze.r2"
+      - "./scripts/auto_analyze.r2"
+
+      **Notes:**
+      - Commands in the script file are executed in order
+      - The program exits after the script execution
+    required: false
+    flag: "-i"
+    format: "flag"
+  - name: "arch"
+    type: "string"
+    description: |
+      Specify the target architecture.
+
+      **Common Architectures:**
+      - "x86": 32-bit x86
+      - "x86_64": 64-bit x86
+      - "arm": ARM architecture
+      - "arm64": ARM64 architecture
+      - "mips": MIPS architecture
+      - "ppc": PowerPC architecture
+
+      **Example Values:**
+      - "x86"
+      - "x86_64"
+      - "arm"
+      - "arm64"
+
+      **Notes:**
+      - If not specified, radare2 will attempt to auto-detect
+      - Some architectures may require additional configuration
+    required: false
+    flag: "-a"
+    format: "flag"
+  - name: "bits"
+    type: "int"
+    description: |
+      Specify the target bitness (16, 32, 64).
+
+      **Example Values:**
+      - 16 (16-bit)
+      - 32 (32-bit)
+      - 64 (64-bit)
+
+      **Notes:**
+      - Usually used with the -a parameter
+      - If not specified, radare2 will attempt to auto-detect
+    required: false
+    flag: "-b"
+    format: "flag"
+  - name: "auto_analyze"
+    type: "bool"
+    description: |
+      Auto analyze binary files. Equivalent to executing the "aaa" command.
+
+      **Use Cases:**
+      - Quick analysis of binary files
+      - Batch analysis
+
+      **Notes:**
+      - All functions will be automatically analyzed when enabled
+      - May take a considerable amount of time
+    required: false
+    flag: "-A"
+    format: "flag"
+    default: false
+  - name: "debug"
+    type: "bool"
+    description: |
+      Debug mode. Can attach to a process or debug a file.
+
+      **Use Cases:**
+      - Attach to a running process
+      - Debug binary files
+
+      **Notes:**
+      - Requires appropriate permissions
+      - If target is a process ID, this option must be enabled
+    required: false
+    flag: "-d"
+    format: "flag"
+    default: false
+  - name: "quiet"
+    type: "bool"
+    description: |
+      Silent mode. Does not display startup information or prompt.
+
+      **Use Cases:**
+      - Scripted usage
+      - Batch analysis
+      - Automated tool invocation
+
+      **Notes:**
+      - Suitable for non-interactive use
+      - Reduces output noise
+    required: false
+    flag: "-q"
+    format: "flag"
+    default: false
+  - name: "seek"
+    type: "string"
+    description: |
+      Set the starting address. Can be a hexadecimal address or expression.
+
+      **Format:**
+      - Hexadecimal: "0x401000"
+      - Expression: "main+8" (relative to main function)
+
+      **Example Values:**
+      - "0x401000"
+      - "main+8"
+      - "0"
+
+      **Notes:**
+      - Useful for analyzing specific sections of binary files
+      - Can be combined with other commands
+    required: false
+    flag: "-s"
+    format: "flag"
+  - name: "color"
+    type: "string"
+    description: |
+      Set the color theme.
+
+      **Common Themes:**
+      - "auto": Auto-detect terminal support
+      - "on": Always enable colors
+      - "off": Disable colors
+      - "dark": Dark theme
+      - "light": Light theme
+
+      **Example Values:**
+      - "auto"
+      - "on"
+      - "off"
+      - "dark"
+
+      **Notes:**
+      - Useful for improving readability in terminal output
+      - Can be combined with the -C parameter
+    required: false
+    flag: "-C"
+    format: "flag"
+  - name: "project"
+    type: "string"
+    description: |
+      Load or save project files.
+
+      **Format:**
+      - Project file path: "/path/to/project.r2"
+
+      **Example Values:**
+      - "./project.r2"
+      - "/tmp/analysis.r2"
+
+      **Notes:**
+      - Project files store analysis state and configuration
+      - Can be used to restore previous analysis sessions
+    required: false
+    flag: "-p"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional radare2 arguments. Used to pass radare2 options not defined in the parameter list.
+
+      **Available Options:**
+      - "-C": Force color output
+      - "-f": Force file open (even if format mismatch)
+      - "-L": List supported plugins
+      - "-M": Enable write mode
+      - "-n": Do not load configuration files
+      - "-N": Do not execute scripts
+      - "-S": Start in debug mode
+      - "-t": Use thread mode
+      - "-u": Use unicorn engine
+      - "-v": Display version information
+      - "-w": Write mode
+      - "-z": Scan strings
+      - "-X": Execute r2pipe script
+      - "-P patch": Apply patches
+      - "-m maddr": Map address
+
+      **Example Values:**
+      - "-w" (write mode)
+      - "-n" (do not load configuration files)
+      - "-M" (enable write mode)
+      - "-z" (scan strings)
+
+      **Notes:**
+      - Multiple arguments are separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is appended directly to the end of the command
+    required: false
+    format: "positional"

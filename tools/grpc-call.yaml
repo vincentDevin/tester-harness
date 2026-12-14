@@ -1,0 +1,169 @@
+name: "grpc-call"
+command: "grpcurl"
+enabled: true
+touches_target: true
+# grpcurl returns the RPC status as its exit code: an invoked method that
+# replies with a non-OK gRPC status exits 64+code (e.g. 64+7 PermissionDenied,
+# 64+16 Unauthenticated). A dial/reflection failure exits 1. Treat exit 1 as a
+# readable result (the error text carries the finding); a non-OK RPC status is a
+# legitimate answer to an auth-bypass probe, so surface it rather than erroring.
+# CLI-usage errors are exit 2 and remain surfaced as errors.
+allowed_exit_codes: [1]
+short_description: "Invoke a gRPC method with a JSON request (high-risk, approval-gated; keyless, native)"
+description: |
+  grpc-call invokes a single gRPC method against a target and returns the
+  response, for auth-bypass checks and response probing. It wraps grpcurl:
+  `grpcurl [-plaintext] [-insecure] [-H 'k: v' ...] -d '<json>' host:port method`.
+
+  Unlike grpc-reflect (recon-only), this is a TARGET-MUTATING primitive: the
+  method it invokes may change state on the server. It is classified high risk
+  and, under an engagement's approval policy, is held for operator approval
+  before it runs. A per-engagement rule of engagement can still allow, ask or
+  deny it.
+
+  The method descriptor comes from server reflection by default (enumerate it
+  first with grpc-reflect). For a target with reflection disabled, name the
+  service's schema in the sandbox workspace instead: a descriptor set
+  (`protoset`, e.g. saved by grpc-reflect's `protoset_out`) or its .proto
+  sources (`proto`, `import_path`).
+
+  **Transport:** TLS (ALPN h2) by default. Set `plaintext` for cleartext HTTP/2
+  (h2c). Set `insecure` to skip TLS certificate verification for self-signed
+  targets; `insecure` applies to TLS only and cannot be combined with `plaintext`.
+
+  **Request body:** `data` is the JSON request message; it defaults to `{}` (an
+  empty message — enough to probe a method that takes no required fields, and the
+  common case for an unauthenticated-access check). grpcurl needs a `-d` value,
+  so the default also keeps it from blocking on stdin.
+
+  **Streaming:** for a client- or bidi-streaming method, put the messages in
+  `data` one after another (`{"id":1}{"id":2}`): they are sent in order, then
+  the stream is closed. Each message of a server-streaming reply is printed.
+  `max_time` bounds the whole call, a stream included.
+
+  **Mutual TLS:** for a target that requires a client certificate, name the
+  certificate and its key in the sandbox workspace (`cert`, `key`), and a CA to
+  verify the target with (`cacert`) if the system roots do not. Under HTTP
+  capture such a target is passed through uncaptured: the capture proxy never
+  holds the client's key.
+
+  **Metadata / credentials:** pass request metadata as `headers`, one `key: value`
+  per line (e.g. `authorization: Bearer <token>`). Header VALUES are redacted in
+  the recorded argv — put credentials here, not in `data`.
+
+  **Use Cases:**
+  - Call a method with no credentials to check whether it is reachable
+    unauthenticated (a confirmed finding = a method returning data).
+  - Replay a method with a supplied token to probe authorization boundaries.
+  - Send a crafted JSON body to probe a method's input handling.
+
+  **Examples:**
+  - unauth probe:   target `api.example.com:443`, method `pkg.v1.Service/Method`
+  - with a body:    target `api.example.com:443`, method `pkg.v1.Service/Get`, data `{"id":"1"}`
+  - with a token:   target `api.example.com:443`, method `pkg.v1.Service/Method`, headers `authorization: Bearer <token>`
+  - h2c target:     target `198.51.100.10:50051`, method `pkg.v1.Service/Method`, plaintext `true`
+
+  **Notes:**
+  - KEYLESS, native (wraps grpcurl). Pair with `grpc-probe` (detect) and
+    `grpc-reflect` (enumerate) first.
+parameters:
+  # plaintext/insecure/headers/data are FLAG-format (no position) so the executor
+  # emits them BEFORE the host:port and method operands. grpcurl parses flags with
+  # Go's flag package, which stops at the first operand, so a flag after host:port
+  # is silently misread. target/method therefore sit at positions 1 and 2, never 0.
+  # No additional_args: it is appended last (after the operands), where grpcurl
+  # would swallow any flag — same footgun grpc-reflect avoids.
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification (TLS only; not valid with plaintext)"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace, for a target that requires mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "The client certificate's private key (PEM) in the sandbox workspace; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate(s) (PEM) in the sandbox workspace to verify the target with, instead of the system roots"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "headers"
+    type: "string"
+    description: |
+      Request metadata, one `key: value` per line (e.g. `authorization: Bearer <token>`).
+      Each line is sent as a `-H` header. Header values are redacted in the recorded argv.
+    required: false
+    flag: "-H"
+    format: "repeated-flag"
+    delimiter: "\n"
+    sensitive: true
+  - name: "data"
+    type: "string"
+    description: "JSON request body (defaults to an empty message `{}`)"
+    required: false
+    default: "{}"
+    flag: "-d"
+    format: "flag"
+  - name: "max_time"
+    type: "int"
+    description: "Seconds the whole call may take, a stream included (default 30, at most 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-max-time"
+    format: "flag"
+  - name: "protoset"
+    type: "workspace-path"
+    description: |
+      Descriptor set file(s) in the sandbox workspace, one per line: compiled
+      FileDescriptorSets, e.g. from `protoc --descriptor_set_out` or this tool's
+      `protoset_out`. Used instead of server reflection. Not with `proto`.
+    required: false
+    flag: "-protoset"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "proto"
+    type: "workspace-path"
+    description: |
+      .proto source file(s) in the sandbox workspace, one per line, relative to
+      `import_path`. Used instead of server reflection. Not with `protoset`.
+    required: false
+    flag: "-proto"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "import_path"
+    type: "workspace-path"
+    description: "Directories in the sandbox workspace that `proto` files and their imports are found in, one per line (default: the workspace)"
+    required: false
+    flag: "-import-path"
+    format: "repeated-flag"
+    delimiter: "\n"
+  - name: "target"
+    type: "string"
+    description: "host:port of the gRPC endpoint (e.g. api.example.com:443)"
+    required: true
+    position: 1
+    format: "positional"
+  - name: "method"
+    type: "string"
+    description: "Fully-qualified method to invoke: pkg.v1.Service/Method"
+    required: true
+    position: 2
+    format: "positional"

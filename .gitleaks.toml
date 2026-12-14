@@ -1,0 +1,19 @@
+# Secret scanning for the tracked tree (CI job secret-scan). The default rules
+# apply; the allowlist names the exact fake credentials that tests and teaching
+# material use on purpose, so a real secret in the same files is still caught.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake credentials in tests and teaching material"
+regexes = [
+  '''MIIFAKEFAKEFAKE''',
+  '''^sk-12345abcde$''',
+  '''^1234567890abcdef$''',
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.''',
+  '''^eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0\.eyJ1c2VyIjoiYWRtaW4ifQ\.$''',
+  # Migration filenames sit in a list next to the word "secrets" and the
+  # generic-api-key rule reads the next entry as their value.
+  '''^[0-9]{4}_[a-z0-9_]+\.sql$''',
+]

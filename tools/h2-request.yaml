@@ -1,0 +1,136 @@
+name: "h2-request"
+command: "h2-probe"
+args: ["request"]
+enabled: true
+touches_target: true
+short_description: "Send a bounded arbitrary HTTP/2 request (high-risk, operator approval required)"
+description: |
+  h2-request sends one caller-defined HTTP/2 request, or repeats it on a bounded
+  number of concurrent streams. The method may change target state or stress
+  the service, so it is classified high-risk and requires operator approval
+  under an engagement policy.
+
+  **Authority and headers:** `target` is the only authority used for scope and
+  routing. The scheme comes from `plaintext`. Caller-supplied pseudo-headers,
+  `Host`, `content-length`, and hop-by-hop HTTP/1 headers are rejected; the
+  engine derives authority, content length and any trailer declaration.
+  Provide regular request headers and trailers as one `key: value` per line.
+  Header values and a base64 request body are treated as sensitive in recorded
+  command arguments.
+
+  **Bounds:** method/path, at most 100 request header and trailer fields and
+  64 KiB decoded header data, 1 MiB request body, 4 MiB aggregate response
+  bodies, 10 concurrent streams (default 1), and a 30 second default timeout
+  with a 300 second maximum. A response body is returned as base64 and marked
+  when truncated. Small bodies can be supplied as base64; use `body_file` in
+  the sandbox workspace for larger bodies so they are not passed in argv. No
+  raw frame-sending interface is exposed.
+
+  TLS with ALPN `h2` is the default; set `plaintext` for h2c prior knowledge.
+  `insecure` skips target certificate verification. `cert` and `key` present a
+  client certificate; the capture proxy passes a target that requests it
+  through without exchange capture. Redirects are never followed.
+
+  Run only against a target in the signed Rules of Engagement. The request
+  inherits engagement scope, egress, argv, governor, opsec, recording, and
+  approval gates. Hostnames need an exact operator-signed DNS pin; new DNS
+  answers stay blocked until the operator signs a replacement binding.
+
+  **Example:** target `api.example.com:443`, method `GET`, path `/v1/status`.
+  The target is supplied as host:port, not as a URL.
+parameters:
+  - name: "plaintext"
+    type: "bool"
+    description: "Use cleartext HTTP/2 prior knowledge (h2c) instead of TLS"
+    required: false
+    flag: "-plaintext"
+    format: "flag"
+  - name: "insecure"
+    type: "bool"
+    description: "Skip TLS certificate verification for a self-signed target"
+    required: false
+    flag: "-insecure"
+    format: "flag"
+  - name: "cert"
+    type: "workspace-path"
+    description: "Client certificate (PEM) in the sandbox workspace for mutual TLS; with `key`"
+    required: false
+    flag: "-cert"
+    format: "flag"
+  - name: "key"
+    type: "workspace-path"
+    description: "Private key (PEM) in the sandbox workspace for mutual TLS; with `cert`"
+    required: false
+    flag: "-key"
+    format: "flag"
+  - name: "cacert"
+    type: "workspace-path"
+    description: "CA certificate file (PEM) in the sandbox workspace"
+    required: false
+    flag: "-cacert"
+    format: "flag"
+  - name: "method"
+    type: "string"
+    description: "HTTP method token; the action may change target state"
+    required: true
+    flag: "-method"
+    format: "flag"
+  - name: "path"
+    type: "string"
+    description: "Origin-form path beginning with `/`; no authority or fragment"
+    required: true
+    flag: "-path"
+    format: "flag"
+  - name: "headers"
+    type: "string"
+    description: "Regular request headers, one `key: value` per line; values are redacted in the audit command"
+    required: false
+    flag: "-header"
+    format: "repeated-flag"
+    delimiter: "\n"
+    sensitive: true
+  - name: "trailers"
+    type: "string"
+    description: "Request trailers, one `key: value` per line; values are redacted in the audit command"
+    required: false
+    flag: "-trailer"
+    format: "repeated-flag"
+    delimiter: "\n"
+    sensitive: true
+  - name: "body_base64"
+    type: "string"
+    description: "Small request body as standard base64 (at most 120 KiB encoded); use body_file for larger payloads"
+    required: false
+    flag: "-body-base64"
+    format: "flag"
+    sensitive: true
+  - name: "body_file"
+    type: "workspace-path"
+    description: "Request body file in the sandbox workspace (at most 1 MiB); mutually exclusive with body_base64"
+    required: false
+    flag: "-body-file"
+    format: "flag"
+  - name: "streams"
+    type: "int"
+    description: "Concurrent copies of the same request on one HTTP/2 connection (default 1, maximum 10)"
+    required: false
+    default: 1
+    min: 1
+    max: 10
+    flag: "-streams"
+    format: "flag"
+  - name: "timeout"
+    type: "int"
+    description: "Whole-call timeout in seconds (default 30, maximum 300)"
+    required: false
+    default: 30
+    min: 1
+    max: 300
+    flag: "-timeout"
+    format: "flag"
+  - name: "target"
+    type: "string"
+    description: "In-scope host:port to request"
+    required: true
+    position: 1
+    format: "positional"

@@ -1,0 +1,50 @@
+name: "dns_lookup"
+command: "dig"
+args:
+  - "+noall"
+  - "+answer"
+  - "+tries=2"
+  - "+time=5"
+enabled: true
+short_description: "DNS record lookup via dig (A/AAAA/MX/NS/TXT/CNAME/SOA, keyless)"
+description: |
+  dns_lookup wraps `dig` to resolve DNS records for a domain. Output is
+  trimmed to the answer section (`+noall +answer`) for compact, parseable
+  results. Uses the sandbox `dig` binary (dnsutils) — KEYLESS.
+
+  **Use Cases:**
+  - Resolve A / AAAA / MX / NS / TXT / CNAME / SOA records
+  - Confirm subdomains discovered via crt.sh / subfinder
+  - Query a specific resolver
+
+  **Examples:**
+  - A record:  `dns_lookup example.com`
+  - MX record: `dns_lookup example.com MX`
+  - via 8.8.8.8: domain `example.com`, record_type `A`, resolver `@8.8.8.8`
+
+  **Notes:**
+  - No API key required.
+  - Defaults to an A-record lookup against the sandbox's default resolver.
+  - `ANY` queries are increasingly refused by resolvers (RFC 8482).
+parameters:
+  - name: "domain"
+    type: "string"
+    description: "Domain/hostname to resolve, e.g. example.com"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "record_type"
+    type: "string"
+    description: "DNS record type (A, AAAA, MX, NS, TXT, CNAME, SOA, ANY). Default A."
+    required: false
+    position: 1
+    format: "positional"
+    default: "A"
+    options: ["A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA", "PTR", "SRV", "CAA", "ANY"]
+  - name: "resolver"
+    type: "string"
+    description: |
+      Optional resolver to query, in dig '@server' form, e.g. @8.8.8.8.
+      Appended verbatim; include the leading '@'.
+    required: false
+    format: "positional"

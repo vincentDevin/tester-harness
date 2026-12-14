@@ -1,0 +1,39 @@
+name: "wafw00f"
+command: "wafw00f"
+enabled: true
+short_description: "WAF identification and fingerprinting tool"
+description: |
+  Wafw00f is a Web Application Firewall (WAF) identification and fingerprinting tool.
+
+  **Main Features:**
+  - WAF detection
+  - WAF fingerprinting
+  - Support for multiple WAFs
+  - Bypass technology detection
+
+  **Use Cases:**
+  - WAF identification
+  - Security testing
+  - Penetration testing
+  - Security assessment
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target URL or IP"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional wafw00f arguments. Used to pass wafw00f options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

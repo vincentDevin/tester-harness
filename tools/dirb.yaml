@@ -1,0 +1,96 @@
+name: "dirb"
+command: "dirb"
+enabled: true
+short_description: "Web directory and file scanning tool that discovers hidden directories and files on web servers via brute force"
+description: |
+  Web directory and file scanning tool that discovers hidden directories and files on web servers via brute force.
+
+  **Main Features:**
+  - Directory and file discovery
+  - Supports custom dictionary files
+  - Detects common web directory structures
+  - Identifies sensitive files such as backup files and configuration files
+  - Supports multiple HTTP methods
+
+  **Use Cases:**
+  - Web application directory enumeration
+  - Discovering hidden admin interfaces
+  - Finding backup files and sensitive information
+  - Information gathering in penetration testing
+
+  **Precautions:**
+  - Scanning may generate a large number of HTTP requests
+  - Some requests may be blocked by WAF
+  - It is recommended to use appropriate dictionary files to improve efficiency
+  - Scan results require manual verification
+parameters:
+  - name: "url"
+    type: "string"
+    description: |
+      Target URL, the address of the web server to scan.
+
+      **Format Requirements:**
+      - Must include protocol (http:// or https://)
+      - Can include base path
+      - Do not include trailing slash unless scanning a specific directory
+
+      **Example Values:**
+      - Base URL: "http://example.com"
+      - HTTPS: "https://example.com"
+      - With port: "http://example.com:8080"
+      - Specific directory: "http://example.com/admin"
+      - With path: "http://example.com/app"
+
+      **Precautions:**
+      - URL must be accessible
+      - Ensure correct URL format including protocol prefix
+      - Required parameter, cannot be empty
+    required: true
+    position: 0
+    format: "positional"
+  - name: "wordlist"
+    type: "string"
+    description: |
+      Dictionary file path containing a list of directories and filenames to attempt.
+
+      **Format Requirements:**
+      - File path, can be absolute or relative
+      - One directory or filename per line in the file
+      - Supports common dictionary file formats
+
+      **Example Values:**
+      - Default dictionary: "/usr/share/dirb/wordlists/common.txt"
+      - Custom dictionary: "/path/to/custom-wordlist.txt"
+      - Common dictionary: "/usr/share/wordlists/dirb/common.txt"
+
+      **Common Dictionary Files:**
+      - common.txt: Common directories and files
+      - big.txt: Large dictionary
+      - small.txt: Small fast dictionary
+      - extensions_common.txt: Common file extensions
+
+      **Precautions:**
+      - If not specified, the default dictionary will be used
+      - Ensure the dictionary file exists and is readable
+      - Large dictionaries will significantly increase scan time
+    required: false
+    position: 1
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Dirb arguments. Used to pass Dirb options not defined in the parameter list.
+
+      **Example Values:**
+      - "-a": User agent string
+      - "-H": Custom HTTP header
+      - "-c": Cookie string
+      - "-X": File extension
+      - "-z": Millisecond delay
+
+      **Precautions:**
+      - Multiple arguments separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument will be directly appended to the end of the command
+    required: false
+    format: "positional"

@@ -1,0 +1,116 @@
+tester-harness NOTICE
+
+tester-harness is licensed under the MIT License (see LICENSE). This file
+records the third-party software and content it includes or derives from, and
+where the corresponding licence texts are kept. Full texts referenced here are
+in third_party/licenses/ (Go module licences under third_party/licenses/go/).
+
+================================================================================
+MITRE ATT&CK
+================================================================================
+
+internal/attck/techniques_gen.go reproduces MITRE ATT&CK Enterprise tactics
+and techniques data.
+
+© 2026 The MITRE Corporation. This work is reproduced and distributed with the
+permission of The MITRE Corporation.
+
+ATT&CK is a registered trademark of The MITRE Corporation.
+
+Terms of use: https://attack.mitre.org/resources/terms-of-use/
+
+================================================================================
+ThreatDefence agentic attack detections
+================================================================================
+
+internal/attck/detgaps/agentic_coverage.json is a derived detection-coverage
+summary from the ThreatDefence/agentic-attack-detections project.
+
+MIT License — Copyright (c) 2026 ThreatDefence Pty Ltd and contributors.
+Licence text: third_party/licenses/MIT-ThreatDefence.txt.
+
+================================================================================
+PayloadsAllTheThings
+================================================================================
+
+Parts of knowledge_base/ (the SQL Injection pages and Prompt Injection/README.md)
+derive from PayloadsAllTheThings via CyberStrikeAI.
+
+MIT License — Copyright (c) 2019 Swissky.
+Licence text: third_party/licenses/MIT-PayloadsAllTheThings.txt.
+
+================================================================================
+CyberStrikeAI (Apache-2.0)
+================================================================================
+
+Portions of this project are derived from CyberStrikeAI (Ed1s0nZ), translated
+and substantially rewritten for this codebase. The upstream project is licensed
+under the Apache License, Version 2.0; no upstream NOTICE file was shipped.
+
+Derived files:
+- Go sources: internal/mcp/types.go, internal/toolapi/toolapi.go,
+  internal/knowledge/manager.go, internal/builtin/knowledge_tools.go,
+  internal/execgate/executor.go, internal/config/config.go
+- Tool definitions under tools/ (upstream-derived entries, translated and
+  rewritten; none is byte-identical to upstream)
+- Knowledge-base pages with upstream paths under knowledge_base/
+  (SQL Injection/* and Prompt Injection/README.md)
+- roles/CTF.yaml
+
+Copyright (c) 2025 Ed1s0nZ.
+Licence text: third_party/licenses/Apache-2.0.txt.
+
+================================================================================
+Swagger UI (embedded API docs)
+================================================================================
+
+internal/webui/third_party/swagger-ui embeds Swagger UI distribution 5.36.0
+(Swagger UI is a project of SmartBear Software Inc.).
+Copyright 2020-2021 SmartBear Software Inc. Licensed under Apache-2.0.
+Licence and notice: internal/webui/third_party/swagger-ui/LICENSE and
+internal/webui/third_party/swagger-ui/NOTICE.
+
+================================================================================
+Go module dependencies
+================================================================================
+
+The shipped binaries include the following Go modules. Their licence texts are
+reproduced under third_party/licenses/go/.
+
+| Module | Licence | Text |
+|---|---|---|
+| `github.com/chromedp/cdproto` | MIT | `third_party/licenses/go/github.com_chromedp_cdproto.txt` |
+| `github.com/chromedp/chromedp` | MIT | `third_party/licenses/go/github.com_chromedp_chromedp.txt` |
+| `github.com/google/jsonschema-go` | MIT | `third_party/licenses/go/github.com_google_jsonschema-go.txt` |
+| `github.com/google/uuid` | BSD-3-Clause | `third_party/licenses/go/github.com_google_uuid.txt` |
+| `github.com/jackc/pgpassfile` | MIT | `third_party/licenses/go/github.com_jackc_pgpassfile.txt` |
+| `github.com/jackc/pgservicefile` | MIT | `third_party/licenses/go/github.com_jackc_pgservicefile.txt` |
+| `github.com/jackc/pgx/v5` | MIT | `third_party/licenses/go/github.com_jackc_pgx_v5.txt` |
+| `github.com/jackc/puddle/v2` | MIT | `third_party/licenses/go/github.com_jackc_puddle_v2.txt` |
+| `github.com/modelcontextprotocol/go-sdk` | Apache-2.0 | `third_party/licenses/go/github.com_modelcontextprotocol_go-sdk.txt` |
+| `github.com/pgvector/pgvector-go` | MIT | `third_party/licenses/go/github.com_pgvector_pgvector-go.txt` |
+| `github.com/robfig/cron/v3` | MIT | `third_party/licenses/go/github.com_robfig_cron_v3.txt` |
+| `github.com/segmentio/asm` | MIT | `third_party/licenses/go/github.com_segmentio_asm.txt` |
+| `github.com/segmentio/encoding` | MIT | `third_party/licenses/go/github.com_segmentio_encoding.txt` |
+| `github.com/x448/float16` | MIT | `third_party/licenses/go/github.com_x448_float16.txt` |
+| `github.com/yosida95/uritemplate/v3` | BSD-3-Clause | `third_party/licenses/go/github.com_yosida95_uritemplate_v3.txt` |
+| `go.uber.org/multierr` | MIT | `third_party/licenses/go/go.uber.org_multierr.txt` |
+| `go.uber.org/zap` | MIT | `third_party/licenses/go/go.uber.org_zap.txt` |
+| `golang.org/x/net` | BSD-3-Clause | `third_party/licenses/go/golang.org_x_net.txt` |
+| `golang.org/x/oauth2` | BSD-3-Clause | `third_party/licenses/go/golang.org_x_oauth2.txt` |
+| `golang.org/x/sync` | BSD-3-Clause | `third_party/licenses/go/golang.org_x_sync.txt` |
+| `golang.org/x/sys` | BSD-3-Clause | `third_party/licenses/go/golang.org_x_sys.txt` |
+| `golang.org/x/text` | BSD-3-Clause | `third_party/licenses/go/golang.org_x_text.txt` |
+| `google.golang.org/protobuf` | BSD-3-Clause | `third_party/licenses/go/google.golang.org_protobuf.txt` |
+| `gopkg.in/yaml.v3` | Apache-2.0 | `third_party/licenses/go/gopkg.in_yaml.v3.txt` |
+
+gopkg.in/yaml.v3 also ships its own NOTICE, reproduced in
+third_party/licenses/yaml.v3-NOTICE.txt.
+
+================================================================================
+Project-original content
+================================================================================
+
+All other source code, tool definitions, skills, roles, knowledge-base pages
+and documentation were written for this project and are licensed under the MIT
+License (see LICENSE).

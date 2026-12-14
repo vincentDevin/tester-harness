@@ -1,0 +1,76 @@
+name: "fcrackzip"
+command: "fcrackzip"
+enabled: true
+short_description: "ZIP file password cracking tool, supporting brute-force and dictionary attacks"
+description: |
+  fcrackzip is a tool used to crack passwords for password-protected ZIP files.
+
+  **Main Features:**
+  - Brute-force attack
+  - Dictionary attack
+  - Specify character set
+  - Specify password length range
+  - Multi-threading support
+
+  **Use Cases:**
+  - CTF competitions
+  - ZIP file password recovery
+  - Security testing
+  - Digital forensics
+
+  **Notes:**
+  - Cracking time depends on password complexity
+  - It is recommended to use a dictionary file to improve efficiency
+  - Use only for authorized security testing
+parameters:
+  - name: "file"
+    type: "string"
+    description: "Path to the ZIP file to crack"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "dictionary_mode"
+    type: "bool"
+    description: "Enable dictionary attack mode (equivalent to -D)"
+    required: false
+    flag: "-D"
+    format: "flag"
+    default: false
+  - name: "dictionary"
+    type: "string"
+    description: "Path to the dictionary file (used with -D)"
+    required: false
+    flag: "-p"
+    format: "flag"
+  - name: "bruteforce"
+    type: "bool"
+    description: "Use brute-force attack mode"
+    required: false
+    flag: "-b"
+    format: "flag"
+  - name: "charset"
+    type: "string"
+    description: "Character set, for example 'aA1' represents lowercase letters, uppercase letters, and digits"
+    required: false
+    flag: "-c"
+    format: "flag"
+  - name: "length_range"
+    type: "string"
+    description: "Password length range, format is min-max (for example 4-8)"
+    required: false
+    flag: "-l"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional fcrackzip arguments. Used to pass fcrackzip options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters are separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

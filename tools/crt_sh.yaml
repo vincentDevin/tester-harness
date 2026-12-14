@@ -1,0 +1,136 @@
+name: "crt_sh"
+command: "python3"
+args:
+  - "-c"
+  - |
+    import sys
+    import json
+    import requests
+
+    # crt.sh Certificate Transparency search. KEYLESS. Returns issued
+    # certificates (and thus subdomains) for a domain via the public crt.sh
+    # JSON endpoint. No API key, no auth.
+    def main():
+        if len(sys.argv) < 2 or not str(sys.argv[1]).strip():
+            print(json.dumps({
+                "status": "error",
+                "message": "Missing required parameter: domain",
+                "required_params": ["domain"],
+                "examples": ["example.com", "sub.example.com"]
+            }, indent=2))
+            sys.exit(1)
+
+        domain = str(sys.argv[1]).strip().lstrip("%").lstrip("*.")
+        user_agent = ""
+        for i, arg in enumerate(sys.argv[2:]):
+            if arg == "--user-agent" and i + 2 < len(sys.argv):
+                user_agent = str(sys.argv[i + 3]).strip()
+            elif arg.startswith("--user-agent="):
+                user_agent = arg.split("=", 1)[1].strip()
+        # %25 is URL-encoded '%' — a wildcard match so subdomains are included.
+        url = "https://crt.sh/?q=%25{}&output=json".format(domain)
+        headers = {}
+        if user_agent:
+            headers["User-Agent"] = user_agent
+
+        try:
+            resp = requests.get(
+                url,
+                timeout=45,
+                headers=headers,
+            )
+            if resp.status_code != 200:
+                print(json.dumps({
+                    "status": "error",
+                    "message": "crt.sh returned HTTP {}".format(resp.status_code),
+                    "http_status": resp.status_code,
+                    "suggestion": "crt.sh rate-limits/times out under load; retry shortly."
+                }, indent=2))
+                sys.exit(1)
+
+            text = resp.text.strip()
+            if not text:
+                # crt.sh occasionally returns an empty body on overload.
+                print(json.dumps({
+                    "status": "success",
+                    "domain": domain,
+                    "results_count": 0,
+                    "unique_subdomains": 0,
+                    "subdomains": [],
+                    "results": [],
+                    "message": "No certificates found (or crt.sh returned an empty body)."
+                }, indent=2))
+                sys.exit(0)
+
+            data = resp.json()
+            subs = set()
+            for row in data:
+                for field in ("common_name", "name_value"):
+                    val = row.get(field) or ""
+                    for name in str(val).splitlines():
+                        name = name.strip().lstrip("*.").lower()
+                        if name:
+                            subs.add(name)
+
+            print(json.dumps({
+                "status": "success",
+                "domain": domain,
+                "results_count": len(data),
+                "unique_subdomains": len(subs),
+                "subdomains": sorted(subs),
+                "results": data,
+                "message": "Found {} certs, {} unique names".format(len(data), len(subs))
+            }, indent=2))
+
+        except requests.exceptions.RequestException as e:
+            print(json.dumps({
+                "status": "error",
+                "message": "Request failed: {}".format(str(e)),
+                "suggestion": "crt.sh can be slow/flaky; retry or narrow the domain."
+            }, indent=2))
+            sys.exit(1)
+        except ValueError as e:
+            print(json.dumps({
+                "status": "error",
+                "message": "Could not parse crt.sh JSON: {}".format(str(e)),
+                "suggestion": "crt.sh likely returned an HTML error page under load; retry."
+            }, indent=2))
+            sys.exit(1)
+
+    main()
+enabled: true
+passive: true
+short_description: "Certificate Transparency subdomain/cert search via crt.sh (keyless)"
+description: |
+  crt.sh is a public Certificate Transparency log search. It returns every
+  TLS certificate ever issued for (or under) a domain — an excellent KEYLESS
+  source of subdomains and historical infrastructure.
+
+  **Use Cases:**
+  - Passive subdomain enumeration (no traffic sent to the target)
+  - Certificate transparency monitoring
+  - Attack-surface mapping / bug-bounty recon
+
+  **Notes:**
+  - No API key required.
+  - A wildcard match (%.domain) is applied automatically so subdomains are
+    included in the results.
+  - crt.sh rate-limits and occasionally times out or returns an HTML error
+    page under load — retry on error.
+
+  **Output:** JSON with `subdomains[]` (deduped), `unique_subdomains`,
+  `results_count`, and the raw `results[]` (one entry per certificate).
+parameters:
+  - name: "domain"
+    type: "string"
+    description: |
+      Target apex domain (required), e.g. example.com.
+      A wildcard prefix is applied automatically to include subdomains.
+    required: true
+    position: 1
+    format: "positional"
+
+opsec:
+  noise: "low"
+  ua_flag: "--user-agent"
+  ua_template: "{ua}"

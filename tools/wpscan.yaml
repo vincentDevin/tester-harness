@@ -1,0 +1,39 @@
+name: "wpscan"
+command: "wpscan"
+enabled: true
+allowed_exit_codes: [4]
+short_description: "WordPress security scanner for detecting WordPress vulnerabilities"
+description: |
+  WPScan is a tool specifically designed for WordPress security scanning, capable of detecting vulnerabilities in themes, plugins, and core.
+
+  **Main Features:**
+  - WordPress core vulnerability detection
+  - Theme and plugin vulnerability scanning
+  - User enumeration
+  - Password brute-forcing
+  - Security configuration checks
+
+  **Use Cases:**
+  - WordPress security assessment
+  - Vulnerability scanning
+  - Penetration testing
+  - Security auditing
+parameters:
+  - name: "url"
+    type: "string"
+    description: "WordPress site URL"
+    required: true
+    flag: "--url"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional WPScan parameters"
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "--user-agent"
+  ua_template: "{ua}"

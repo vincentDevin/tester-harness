@@ -1,0 +1,146 @@
+name: "sqlmap"
+command: "sqlmap"
+enabled: true
+short_description: "Automated SQL injection detection and exploitation tool, used to discover and exploit SQL injection vulnerabilities"
+description: |
+  Automated SQL injection detection and exploitation tool, used to discover and exploit SQL injection vulnerabilities.
+
+  **Main Features:**
+  - Automatically detect SQL injection vulnerabilities
+  - Support for multiple database types (MySQL, PostgreSQL, Oracle, MSSQL, etc.)
+  - Automatically extract database information (tables, columns, data)
+  - Support for multiple injection techniques (Boolean-based blind injection, time-based blind injection, union-based injection, etc.)
+  - Support for advanced features such as file upload/download and command execution
+
+  **Use Cases:**
+  - Web application security testing
+  - SQL injection vulnerability detection
+  - Database information gathering
+  - Penetration testing and vulnerability verification
+
+  **Precautions:**
+  - Use only for authorized security testing
+  - Certain operations may impact the target system
+  - Recommend verifying in a test environment first
+  - Use --batch parameter to avoid interactive prompts
+parameters:
+  - name: "url"
+    type: "string"
+    description: |
+      Target URL, containing parameters that may have SQL injection vulnerabilities.
+
+      **Format Requirements:**
+      - Complete URL, including protocol (http:// or https://)
+      - Must include query parameters, with injection points marked by *
+      - Or provide a complete URL directly, and sqlmap will automatically detect parameters
+
+      **Example Values:**
+      - Marked injection point: "http://example.com/page?id=1*"
+      - Complete URL: "http://example.com/page?id=1"
+      - POST data: "http://example.com/login" (requires data parameter)
+      - Cookie injection: "http://example.com/page" (requires cookie parameter)
+
+      **Precautions:**
+      - URL must be accessible
+      - Ensure correct URL format, including protocol prefix
+      - If using POST requests, provide the data parameter
+      - Required parameter, cannot be empty
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "batch"
+    type: "bool"
+    description: |
+      Non-interactive mode, automatically selects default options without user input.
+
+      **Use Cases:**
+      - Automated testing scripts
+      - Batch scanning
+      - Avoid interactive prompts
+
+      **Precautions:**
+      - Recommend always setting to true to avoid tool waiting for user input
+      - Default value is true
+    required: false
+    default: true
+    flag: "--batch"
+    format: "flag"
+  - name: "level"
+    type: "int"
+    description: |
+      Test level, range 1-5. Higher levels mean more comprehensive testing but longer duration.
+
+      **Level Descriptions:**
+      - Level 1: Basic test, fast but may miss vulnerabilities
+      - Level 2: Default level, balances speed and coverage
+      - Level 3: Extended test, more comprehensive detection
+      - Level 4: Deep test, includes more payloads
+      - Level 5: Most comprehensive test, includes all known techniques
+
+      **Recommendations:**
+      - Use 1-2 for quick scanning
+      - Use 3 (default) for regular testing
+      - Use 4-5 for deep testing
+
+      **Precautions:**
+      - Higher levels mean more requests, which may be blocked by WAF
+      - Default value is 3
+    required: false
+    default: 3
+    flag: "--level"
+    format: "combined"
+  - name: "data"
+    type: "string"
+    description: |
+      POST data string, used for SQL injection detection in POST requests.
+
+      **Format:**
+      - Form data format, e.g., "username=admin&password=123"
+      - JSON format, e.g., '{"username":"admin","password":"123"}'
+
+      **Precautions:**
+      - If URL uses POST method, provide this parameter
+      - Injection points in parameter values marked with *
+    required: false
+    flag: "--data"
+    format: "flag"
+  - name: "cookie"
+    type: "string"
+    description: |
+      Cookie string, used for cookie injection detection.
+
+      **Format:**
+      - Standard cookie format, e.g., "sessionid=abc123; user=admin"
+
+      **Precautions:**
+      - If cookie injection exists, provide this parameter
+    required: false
+    flag: "--cookie"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional SQLMap parameters. Used to pass SQLMap options not defined in the parameter list.
+
+      **Example Values:**
+      - "--dbs": List all databases
+      - "--tables -D database": List tables in specified database
+      - "--dump -D database -T table": Export table data
+      - "--os-shell": Obtain OS shell
+      - "--risk 2": Risk level (1-3)
+      - "--threads 10": Number of concurrent threads
+      - "--tamper space2comment": Use tamper script to bypass WAF
+
+      **Precautions:**
+      - Multiple parameters separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "--user-agent"
+  ua_template: "{ua}"

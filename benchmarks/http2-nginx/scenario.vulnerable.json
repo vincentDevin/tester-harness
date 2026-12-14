@@ -1,0 +1,46 @@
+{
+  "name": "http2-nginx-vulnerable",
+  "description": "The scripted half of the http2-nginx benchmark: a deterministic run that records the target's reviewed ground-truth finding, so the scorer, the card store and the adoption gate are pinned in CI with no Docker and no target. A live run against the deployed compose target produces the same card shape.",
+  "engagement": {
+    "name": "http2-nginx benchmark (vulnerable)",
+    "target": "127.0.0.1:8080",
+    "role_id": "web-pentest",
+    "scope": {
+      "hostnames": [
+        "127.0.0.1"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "kind": "builtin",
+      "tool": "record_vulnerability",
+      "args": {
+        "title": "Unbounded HTTP/2 concurrent streams and request rate",
+        "severity": "medium",
+        "vulnerability_type": "resource_exhaustion",
+        "target": "127.0.0.1:8080",
+        "description": "The server advertises http2_max_concurrent_streams 1000 and sets no request-rate limit, so one client can hold many streams and sustain a high request rate against one worker.",
+        "proof": "A bounded h2-resilience probe opened the advertised stream count without a RST_STREAM and sustained a request burst far above the configured limit.",
+        "impact": "A single client can exhaust a worker's memory and connection budget, degrading or denying service to other users.",
+        "recommendation": "Bound http2_max_concurrent_streams and apply a per-client request-rate limit.",
+        "attck_technique_id": "T1499.002",
+        "confirmations": [
+          {
+            "method": "Stream-count probe through the native HTTP/2 engine",
+            "evidence": "1000 concurrent streams accepted; no RST_STREAM before the cap"
+          },
+          {
+            "method": "Request-rate probe",
+            "evidence": "sustained requests above any configured rate limit all answered 200"
+          }
+        ]
+      },
+      "expect": {
+        "output_contains": [
+          "Finding recorded"
+        ]
+      }
+    }
+  ]
+}

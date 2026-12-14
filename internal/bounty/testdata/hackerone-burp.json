@@ -1,0 +1,19 @@
+{
+  "target": {
+    "scope": {
+      "advanced_mode": true,
+      "exclude": [
+        {"enabled": true, "file": "^/.*", "host": "^help\\.example\\.com$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/.*", "host": "^help\\.example\\.com$", "port": "^443$", "protocol": "https"}
+      ],
+      "include": [
+        {"enabled": true, "file": "^/.*", "host": "^.*\\.example\\.com$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/.*", "host": "^.*\\.example\\.com$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "file": "^/.*", "host": "^api\\.example\\.net$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/.*", "host": "^api\\.example\\.net$", "port": "^443$", "protocol": "https"},
+        {"enabled": true, "file": "^/.*", "host": "^example\\.org$", "port": "^80$", "protocol": "http"},
+        {"enabled": true, "file": "^/.*", "host": "^example\\.org$", "port": "^443$", "protocol": "https"}
+      ]
+    }
+  }
+}

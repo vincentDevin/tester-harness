@@ -1,0 +1,22 @@
+{
+  "took": 4,
+  "timed_out": false,
+  "hits": {
+    "total": {"value": 1, "relation": "eq"},
+    "hits": [
+      {
+        "_index": "wazuh-alerts-4.x-2026.09.06",
+        "_id": "ambient-doc-id-042",
+        "_source": {
+          "@timestamp": "2026-09-06T12:01:00.000Z",
+          "timestamp": "2026-09-06T12:01:00.000+0000",
+          "id": "1725624060.654321",
+          "rule": {"level": 5, "description": "Apache: Attempt to access forbidden directory index."},
+          "agent": {"id": "001", "name": "dvwa", "ip": "10.0.40.10"},
+          "full_log": "10.0.10.10 - - [06/Sep/2026:12:01:00 +0000] \"GET /server-status HTTP/1.1\" 403 199",
+          "location": "/var/log/apache2/access.log"
+        }
+      }
+    ]
+  }
+}

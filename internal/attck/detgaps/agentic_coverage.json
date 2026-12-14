@@ -1,0 +1,958 @@
+{
+ "dataset_version": "19.2",
+ "note": "Derived coverage summary: which ATT&CK techniques the agentic-attack-detections pack has detections for. 'score' is the pack's Navigator gradient weight; 'rule_types' lists the detection formats present for the technique.",
+ "source": "ThreatDefence/agentic-attack-detections",
+ "technique_count": 123,
+ "techniques": {
+  "T1001.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 4
+  },
+  "T1003.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 5
+  },
+  "T1003.006": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1005": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 2
+  },
+  "T1016": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1018": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1021.002": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "zeek"
+   ],
+   "score": 3
+  },
+  "T1021.004": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 8
+  },
+  "T1021.006": {
+   "rule_types": [
+    "kql",
+    "zeek"
+   ],
+   "score": 3
+  },
+  "T1027": {
+   "rule_types": [
+    "suricata",
+    "yara"
+   ],
+   "score": 2
+  },
+  "T1027.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 5
+  },
+  "T1027.013": {
+   "rule_types": [
+    "suricata",
+    "yara"
+   ],
+   "score": 2
+  },
+  "T1033": {
+   "rule_types": [
+    "kql",
+    "yara"
+   ],
+   "score": 2
+  },
+  "T1036.005": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel"
+   ],
+   "score": 6
+  },
+  "T1036.012": {
+   "rule_types": [
+    "suricata",
+    "zeek"
+   ],
+   "score": 3
+  },
+  "T1041": {
+   "rule_types": [
+    "suricata",
+    "sentinel"
+   ],
+   "score": 2
+  },
+  "T1046": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 25
+  },
+  "T1047": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 8
+  },
+  "T1053.003": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel"
+   ],
+   "score": 6
+  },
+  "T1053.005": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel"
+   ],
+   "score": 14
+  },
+  "T1056": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1057": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 2
+  },
+  "T1059": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 36
+  },
+  "T1059.001": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 12
+  },
+  "T1059.003": {
+   "rule_types": [
+    "sigma",
+    "sentinel"
+   ],
+   "score": 4
+  },
+  "T1059.004": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 125
+  },
+  "T1059.006": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 80
+  },
+  "T1059.007": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1069.003": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1071": {
+   "rule_types": [
+    "suricata",
+    "kql",
+    "sentinel",
+    "zeek"
+   ],
+   "score": 100
+  },
+  "T1071.001": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 420
+  },
+  "T1071.004": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 62
+  },
+  "T1074.001": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1078": {
+   "rule_types": [
+    "suricata",
+    "sentinel"
+   ],
+   "score": 2
+  },
+  "T1078.001": {
+   "rule_types": [
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 5
+  },
+  "T1078.004": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 11
+  },
+  "T1082": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "zeek"
+   ],
+   "score": 9
+  },
+  "T1087.002": {
+   "rule_types": [
+    "kql",
+    "zeek"
+   ],
+   "score": 2
+  },
+  "T1087.004": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1090.002": {
+   "rule_types": [
+    "kql",
+    "zeek"
+   ],
+   "score": 2
+  },
+  "T1095": {
+   "rule_types": [
+    "suricata",
+    "kql",
+    "yara",
+    "zeek"
+   ],
+   "score": 4
+  },
+  "T1098": {
+   "rule_types": [
+    "sentinel"
+   ],
+   "score": 1
+  },
+  "T1098.001": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1098.003": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1102": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1102.002": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1105": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 54
+  },
+  "T1110": {
+   "rule_types": [
+    "kql",
+    "sentinel"
+   ],
+   "score": 3
+  },
+  "T1110.001": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel"
+   ],
+   "score": 15
+  },
+  "T1110.002": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1110.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 20
+  },
+  "T1111": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1112": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1119": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 6
+  },
+  "T1123": {
+   "rule_types": [
+    "suricata",
+    "yara"
+   ],
+   "score": 2
+  },
+  "T1125": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1133": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 9
+  },
+  "T1136": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1136.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel"
+   ],
+   "score": 6
+  },
+  "T1136.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1190": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 252
+  },
+  "T1195.001": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1195.002": {
+   "rule_types": [
+    "yara"
+   ],
+   "score": 1
+  },
+  "T1213": {
+   "rule_types": [
+    "kql",
+    "sentinel"
+   ],
+   "score": 3
+  },
+  "T1219": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 7
+  },
+  "T1484.001": {
+   "rule_types": [
+    "suricata",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1485": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1496": {
+   "rule_types": [
+    "suricata",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1499.004": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 4
+  },
+  "T1505.001": {
+   "rule_types": [
+    "sigma",
+    "suricata"
+   ],
+   "score": 3
+  },
+  "T1505.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 32
+  },
+  "T1518.001": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 2
+  },
+  "T1525": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 5
+  },
+  "T1526": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1530": {
+   "rule_types": [
+    "suricata",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1543.001": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1543.002": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 6
+  },
+  "T1546.004": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1547.001": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel"
+   ],
+   "score": 9
+  },
+  "T1550.003": {
+   "rule_types": [
+    "sigma",
+    "yara"
+   ],
+   "score": 2
+  },
+  "T1552": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "sentinel",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1552.001": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 17
+  },
+  "T1555.001": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1555.006": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1557.001": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1558": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1558.001": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 3
+  },
+  "T1558.003": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1558.004": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1565.001": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1566.002": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1567": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1567.004": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1570": {
+   "rule_types": [
+    "sigma",
+    "kql"
+   ],
+   "score": 2
+  },
+  "T1571": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1572": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 11
+  },
+  "T1573.001": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "yara"
+   ],
+   "score": 5
+  },
+  "T1574.001": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 2
+  },
+  "T1580": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "sentinel"
+   ],
+   "score": 14
+  },
+  "T1587.001": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 26
+  },
+  "T1587.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "zeek"
+   ],
+   "score": 7
+  },
+  "T1587.004": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 4
+  },
+  "T1588.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara",
+    "zeek"
+   ],
+   "score": 321
+  },
+  "T1588.005": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 4
+  },
+  "T1588.007": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara",
+    "zeek"
+   ],
+   "score": 70
+  },
+  "T1589.002": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 2
+  },
+  "T1590.002": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1592": {
+   "rule_types": [
+    "sentinel"
+   ],
+   "score": 1
+  },
+  "T1592.002": {
+   "rule_types": [
+    "suricata"
+   ],
+   "score": 1
+  },
+  "T1593.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 6
+  },
+  "T1594": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "zeek"
+   ],
+   "score": 40
+  },
+  "T1595": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel"
+   ],
+   "score": 107
+  },
+  "T1595.002": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara",
+    "zeek"
+   ],
+   "score": 408
+  },
+  "T1595.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "zeek"
+   ],
+   "score": 29
+  },
+  "T1596.003": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 5
+  },
+  "T1606": {
+   "rule_types": [
+    "suricata",
+    "zeek"
+   ],
+   "score": 7
+  },
+  "T1606.001": {
+   "rule_types": [
+    "sigma"
+   ],
+   "score": 1
+  },
+  "T1609": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql"
+   ],
+   "score": 3
+  },
+  "T1610": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "yara"
+   ],
+   "score": 19
+  },
+  "T1611": {
+   "rule_types": [
+    "sigma",
+    "suricata",
+    "kql",
+    "sentinel",
+    "yara"
+   ],
+   "score": 6
+  },
+  "T1649": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 8
+  },
+  "T1651": {
+   "rule_types": [
+    "kql"
+   ],
+   "score": 1
+  },
+  "T1685": {
+   "rule_types": [
+    "sigma",
+    "kql",
+    "yara"
+   ],
+   "score": 3
+  }
+ }
+}

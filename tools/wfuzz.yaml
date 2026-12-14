@@ -1,0 +1,45 @@
+name: "wfuzz"
+command: "wfuzz"
+enabled: true
+short_description: "Web application fuzzing tool"
+description: |
+  Wfuzz is a Web application fuzzing tool used to discover vulnerabilities in Web applications.
+
+  **Main Features:**
+  - Web application fuzzing
+  - Parameter discovery
+  - Directory discovery
+  - Multiple filters
+
+  **Use Cases:**
+  - Web application security testing
+  - Parameter fuzzing
+  - Directory enumeration
+  - Vulnerability discovery
+parameters:
+  - name: "url"
+    type: "string"
+    description: "Target URL (use FUZZ as a placeholder)"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "wordlist"
+    type: "string"
+    description: "Dictionary file path"
+    required: false
+    flag: "-w"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional wfuzz arguments. Used to pass wfuzz options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common argument examples based on tool features
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

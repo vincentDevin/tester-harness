@@ -1,0 +1,20 @@
+name: "api-schema-analyzer"
+command: "spectral"
+args: ["lint"]
+enabled: true
+short_description: "API schema analysis tool for identifying potential security issues"
+description: |
+  Invokes `spectral lint` to perform static analysis on OpenAPI/Swagger/GraphQL schemas, with support for custom rulesets and output formats.
+parameters:
+  - name: "schema_url"
+    type: "string"
+    description: "API schema file or URL (target passed to spectral lint)"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional Spectral parameters, e.g. `--ruleset`, `--format`, `--fail-severity`, etc.
+    required: false
+    format: "positional"

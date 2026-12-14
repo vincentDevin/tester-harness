@@ -1,0 +1,84 @@
+name: "hash-identifier"
+command: "python3"
+args:
+  - "-c"
+  - |
+    import shlex
+    import subprocess
+    import sys
+
+    if len(sys.argv) < 2:
+        sys.stderr.write("Missing hash value\n")
+        sys.exit(1)
+
+    hash_value = sys.argv[1]
+    extra = sys.argv[2] if len(sys.argv) > 2 else ""
+
+    cmd = ["hash-identifier"]
+    if extra:
+        cmd.extend(shlex.split(extra))
+
+    proc = subprocess.run(
+        cmd,
+        input=f"{hash_value}\n",
+        capture_output=True,
+        text=True,
+    )
+
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr or proc.stdout)
+        sys.exit(proc.returncode)
+
+    sys.stdout.write(proc.stdout)
+enabled: true
+short_description: "Hash type identification tool for identifying unknown hash value types"
+description: |
+  hash-identifier is a tool used to identify hash value types, helping determine the algorithm used for unknown hash values.
+
+  **Main Features:**
+  - Identifies multiple hash algorithms
+  - Supports MD5, SHA1, SHA256, bcrypt, and others
+  - Interactive identification
+  - Rapid identification of common hash types
+
+  **Supported Hash Types:**
+  - MD5
+  - SHA1, SHA256, SHA512
+  - bcrypt
+  - NTLM
+  - MySQL
+  - PostgreSQL
+  - And many other hash algorithms
+
+  **Use Cases:**
+  - CTF password cracking
+  - Hash value analysis
+  - Cryptographic research
+  - Security auditing
+
+  **Notes:**
+  - Requires a Python environment
+  - Interactive tool, may require special handling
+parameters:
+  - name: "hash"
+    type: "string"
+    description: "Hash value to identify"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional hash-identifier arguments. Used to pass hash-identifier options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    default: ""
+    position: 1
+    format: "positional"

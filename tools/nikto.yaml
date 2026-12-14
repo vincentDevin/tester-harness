@@ -1,0 +1,73 @@
+name: "nikto"
+command: "nikto"
+enabled: true
+allowed_exit_codes: [1]
+short_description: "Web server scanner for detecting known Vulnerabilities and misconfigurations in web servers and applications"
+description: |
+  Web server scanner for detecting known Vulnerabilities, misconfigurations, and potential security issues in web servers and applications.
+
+  **Key Features:**
+  - Detect web server versions and configuration issues
+  - Identify known web Vulnerabilities and CVEs
+  - Detect dangerous files and directories
+  - Check server misconfigurations
+  - Identify outdated software versions
+  - Detect default files and scripts
+
+  **Use Cases:**
+  - Web application security assessment
+  - Server configuration auditing
+  - Vulnerability Scanning and discovery
+  - Information Gathering during Penetration Testing
+
+  **Notes:**
+  - Scanning may generate extensive logs, manage logs carefully
+  - Some scans may trigger WAF or IDS alerts
+  - Recommended for use within authorized scope
+  - Scan results require manual verification
+parameters:
+  - name: "target"
+    type: "string"
+    description: |
+      Target URL or IP address. Can be a full URL or IP address.
+
+      **Format requirements:**
+      - Can include protocol (http:// or https://)
+      - Can provide just an IP address or domain name
+      - If only an IP is provided, http protocol is used by default
+
+      **Example values:**
+      - Full URL: "http://example.com"
+      - HTTPS: "https://example.com"
+      - IP address: "192.168.1.1"
+      - With port: "http://example.com:8080"
+      - With path: "http://example.com/admin"
+
+      **Notes:**
+      - If only an IP is provided, the tool will use http protocol
+      - Recommended to provide full URL for correct Scanning
+      - Required parameter, cannot be empty
+    required: true
+    flag: "-host"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional nikto arguments. Used to pass nikto options not defined in the parameter list.
+
+      **Example values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is appended directly to the end of the command
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "-useragent"
+  ua_template: "{ua}"

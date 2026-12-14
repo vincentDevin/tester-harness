@@ -1,0 +1,66 @@
+name: "jaeles"
+command: "jaeles"
+args: ["scan"]
+enabled: true
+short_description: "Advanced vulnerability scanner supporting custom signatures"
+description: |
+  Jaeles is an advanced vulnerability scanner that supports custom signatures for vulnerability detection.
+
+  **Main Features:**
+  - Custom signature support
+  - Multiple vulnerability detections
+  - Fast scanning
+  - Detailed reports
+
+  **Use Cases:**
+  - Vulnerability scanning
+  - Web application security testing
+  - Custom detection rules
+  - Security testing
+parameters:
+  - name: "url"
+    type: "string"
+    description: "Target URL"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "signatures"
+    type: "string"
+    description: "Path to custom signatures"
+    required: false
+    flag: "-s"
+    format: "flag"
+  - name: "config"
+    type: "string"
+    description: "Configuration file"
+    required: false
+    flag: "-c"
+    format: "flag"
+  - name: "threads"
+    type: "int"
+    description: "Number of threads"
+    required: false
+    flag: "-t"
+    format: "flag"
+    default: 20
+  - name: "timeout"
+    type: "int"
+    description: "Request timeout (seconds)"
+    required: false
+    flag: "--timeout"
+    format: "flag"
+    default: 20
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional jaeles arguments. Used to pass jaeles options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool features
+
+      **Notes:**
+      - Separate multiple parameters with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

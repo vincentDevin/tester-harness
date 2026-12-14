@@ -1,0 +1,17 @@
+# Normalize all text files to LF in the repository AND the working tree, on
+# every platform. Without this, a Windows checkout with core.autocrlf=true gets
+# CRLF, which breaks two gates that read raw bytes:
+#   - gofmt wants LF, so a CRLF checkout reports every .go file as unformatted.
+#   - golden-file tests byte-compare testdata fixtures against freshly generated
+#     output (json.Indent emits LF), so CRLF fixtures fail the comparison.
+# `eol=lf` overrides autocrlf for text files; binaries are auto-detected and
+# left untouched.
+* text=auto eol=lf
+
+# Be explicit for the file classes the gates above touch.
+*.go           text eol=lf
+*.json         text eol=lf
+*.golden.*     text eol=lf
+*.yaml         text eol=lf
+*.yml          text eol=lf
+*.sh           text eol=lf

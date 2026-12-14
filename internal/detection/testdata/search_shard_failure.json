@@ -1,0 +1,9 @@
+{
+  "took": 4,
+  "timed_out": false,
+  "_shards": {"total": 5, "successful": 4, "failed": 1},
+  "hits": {
+    "total": {"value": 0, "relation": "eq"},
+    "hits": []
+  }
+}

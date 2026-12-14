@@ -1,0 +1,57 @@
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; padding: 9px 16px; font-size: 11.5px; font-weight: 500; color: var(--ink-faint); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+  tbody td { text-align: left; padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--line-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.clk { cursor: pointer; } tbody tr.clk:hover td { background: var(--surface-2); }
+  .t-id { color: var(--ink-faint); font-family: var(--mono); font-size: 12px; }
+  .t-dim { color: var(--ink-dim); } .t-faint { color: var(--ink-faint); }
+  .empty { padding: 26px 18px; color: var(--ink-faint); font-size: 13px; line-height: 1.6; }
+  .empty b { color: var(--ink-dim); font-weight: 600; }
+
+  /* ---------- chips / badges ---------- */
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); background: var(--surface-2); color: var(--ink-dim); border: 1px solid var(--line); white-space: nowrap; }
+  .chip.tool_call, .chip.running { background: rgba(165,131,255,.1); color: #c9b6ff; border-color: var(--signal-dim); }
+  .chip.finding, .chip.vulnerability { background: rgba(255,92,122,.1); color: #ffa9b9; border-color: #7a2b3c; }
+  .chip.detection, .chip.detected, .chip.completed, .chip.complete, .chip.ok, .chip.enabled, .chip.allow { background: rgba(61,220,151,.1); color: #88efc0; border-color: #1f6f4d; }
+  .chip.scope, .chip.acl, .chip.in_progress, .chip.active, .chip.partial, .chip.planned, .chip.ask { background: rgba(245,178,62,.1); color: #f6cb7d; border-color: #7a5a1e; }
+  .chip.anomaly, .chip.error, .chip.failed, .chip.missed, .chip.broken, .chip.deny { background: rgba(255,80,104,.1); color: #ff9aab; border-color: #7a2230; }
+  .sev { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: .3px; }
+  .sev.critical { color: var(--crit); } .sev.high { color: var(--high); } .sev.medium { color: var(--med); } .sev.low { color: var(--low); } .sev.info { color: var(--nfo); }
+
+  /* ---------- key/value ---------- */
+  .kv { display: grid; grid-template-columns: minmax(120px, 170px) 1fr; gap: 8px 16px; padding: 16px; font-size: 13px; }
+  .kv .k { color: var(--ink-faint); } .kv .v { color: var(--ink); min-width: 0; word-break: break-word; }
+  .kv .v.mono { font-family: var(--mono); font-size: 12.5px; }
+  pre.block { white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12px; line-height: 1.55; color: var(--ink-dim); margin: 0; padding: 14px 16px; }
+  .prose { padding: 16px; font-size: 13.5px; line-height: 1.65; max-width: 74ch; }
+  .prose b { color: var(--ink); } .prose p { color: var(--ink-dim); margin: 6px 0 16px; }
+
+  /* ---------- live feed (telemetry lane) ---------- */
+  .feed { overflow-y: auto; }
+  .feed.cap { max-height: 64vh; }
+  .ev { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 10px; align-items: baseline; padding: 9px 16px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+  .ev:last-child { border-bottom: none; }
+  .ev .lane { grid-row: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); align-self: center; }
+  .ev .lane.tool_call { background: var(--signal); } .ev .lane.finding { background: var(--rose); } .ev .lane.detection { background: var(--ok); } .ev .lane.scope { background: var(--warn); } .ev .lane.anomaly { background: var(--danger); }
+  .ev .t { color: var(--ink-faint); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  .ev .msg { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .ev .msg .nm { color: var(--ink); } .ev .msg .st { color: var(--ink-dim); }
+  .ev .src { color: var(--ink-faint); font-size: 11px; white-space: nowrap; font-family: var(--mono); }
+  .ev .outbtn { color: var(--signal); cursor: pointer; font-size: 11px; font-family: var(--mono); user-select: none; }
+  .ev .outbtn:hover { text-decoration: underline; }
+  .ev .out { grid-column: 1 / -1; margin: 6px 0 2px; padding: 9px 11px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--ink-dim); max-height: 320px; overflow: auto; }
+  .ev.running { background: var(--signal-wash); box-shadow: inset 2px 0 0 var(--signal); }
+  .st-ok { color: var(--ok); } .st-fail { color: var(--danger); } .st-run { color: var(--signal); font-weight: 600; }
+  .dur { color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; margin-left: 6px; }
+  .spin { display: inline-block; width: 8px; height: 8px; border: 2px solid var(--line); border-top-color: var(--signal); border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -1px; margin-right: 5px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* ---------- toolbar / inputs ---------- */
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .toolbar .hint { color: var(--ink-faint); font-size: 12px; }
+  select, input.f, textarea.f { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 10px; font-size: 12.5px; font-family: var(--sans); }
+  select:focus, input.f:focus, textarea.f:focus { outline: none; border-color: var(--signal-dim); }
+  textarea.f { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; }
+  textarea.f.mono { font-family: var(--mono); font-size: 12px; }
+

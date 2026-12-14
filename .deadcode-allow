@@ -1,0 +1,29 @@
+# Functions the binaries do not reach yet, kept on purpose.
+# One per line: <package path>.<function>, then the reason.
+# scripts/deadcode-check.sh fails if a listed function becomes reachable or a
+# new unreachable function appears; keep every entry justified.
+
+# Canonical CVSS vector rendering is a tested helper for callers that persist
+# or display a normalized vector; finding storage keeps the submitted vector.
+tester-harness/internal/cvss.Vector.String                         canonical CVSS vector rendering (tested API helper)
+
+# Policy identity/digest accessors are tested helpers for callers that compare
+# or persist the policy itself; finding_priority records policy_version today.
+tester-harness/internal/priority.Policy.ID                         policy identity accessor (tested API helper)
+tester-harness/internal/priority.Policy.Digest                     policy digest accessor (tested API helper)
+
+# DSSE envelope co-signing: the verification path accepts multiple signatures
+# and the signing helper is exercised by the sign-off tests; operator decisions
+# currently countersign via separate sign-off rows.
+tester-harness/internal/attest.AddSignature                        DSSE multi-signer helper (tested; countersign uses sign-off rows)
+
+# Protocol-probe records are written and indexed for detection, but their list
+# read surface is not yet exposed over REST/MCP.
+tester-harness/internal/database/postgres.ProtocolProbeResults.ListForEngagement   protocol-probe list read API (not yet exposed)
+tester-harness/internal/database/postgres.scanProtocolProbe                        row scanner for ProtocolProbeResults.ListForEngagement
+
+# The evaluated detection source compiles rules directly; the one-shot evaluator
+# wrapper and the non-evaluable-logsource explanation stay as tested helpers for
+# callers that grade a rule without a collector.
+tester-harness/internal/sigma.Match                     one-shot Parse+Compile+Match helper (evaluated source uses Compile+Match)
+tester-harness/internal/detevents.NotEvaluable          non-evaluable-logsource explanation for rule grading

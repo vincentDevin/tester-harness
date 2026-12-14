@@ -1,0 +1,52 @@
+name: "gdb"
+command: "gdb"
+enabled: true
+short_description: "GNU debugger for binary analysis and debugging"
+description: |
+  GDB is the GNU debugger, used for debugging and analyzing binary programs.
+
+  **Main Features:**
+  - Program debugging
+  - Memory analysis
+  - Disassembly
+  - Breakpoint setting
+
+  **Use Cases:**
+  - Binary analysis
+  - Vulnerability research
+  - Reverse engineering
+  - Program debugging
+parameters:
+  - name: "binary"
+    type: "string"
+    description: "Path to the binary file to analyze"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "commands"
+    type: "string"
+    description: "GDB commands to execute (semicolon-separated). Each command becomes its own -ex flag, e.g. 'info functions; quit'."
+    required: false
+    flag: "-ex"
+    format: "repeated-flag"
+    delimiter: ";"
+  - name: "script_file"
+    type: "string"
+    description: "Path to the GDB script file"
+    required: false
+    flag: "-x"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional gdb arguments. Used to pass gdb options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common argument examples based on tool characteristics
+
+      **Notes:**
+      - Multiple arguments should be space-separated
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

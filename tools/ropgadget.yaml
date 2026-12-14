@@ -1,0 +1,39 @@
+name: "ropgadget"
+command: "ROPgadget"
+enabled: true
+short_description: "ROP gadget search tool"
+description: |
+  ROPgadget is a tool used to search for ROP gadgets in binary files.
+
+  **Main Features:**
+  - ROP gadget search
+  - Support for multiple architectures
+  - Gadget classification
+  - Exploit chain generation
+
+  **Use Cases:**
+  - Binary analysis
+  - Exploit development
+  - ROP chain construction
+  - Security research
+parameters:
+  - name: "binary"
+    type: "string"
+    description: "Path to the binary file to analyze"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional ropgadget arguments. Used to pass ropgadget options not defined in the parameters list.
+
+      **Example Values:**
+      - Examples of common parameters added based on tool features
+
+      **Notes:**
+      - Multiple arguments should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument will be directly appended to the end of the command
+    required: false
+    format: "positional"

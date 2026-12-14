@@ -1,0 +1,46 @@
+name: "autorecon"
+command: "autorecon"
+enabled: true
+short_description: "Automated comprehensive reconnaissance tool"
+description: |
+  AutoRecon is an automated comprehensive reconnaissance tool for performing thorough target enumeration.
+
+  **Key Features:**
+  - Automated port scanning
+  - Service identification
+  - Vulnerability scanning
+  - Comprehensive reporting
+
+  **Use Cases:**
+  - Comprehensive security assessment
+  - Penetration Testing
+  - Network reconnaissance
+  - Security auditing
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target IP address or hostname"
+    required: true
+    position: 0
+    format: "positional"
+  - name: "output_dir"
+    type: "string"
+    description: "Output directory"
+    required: false
+    flag: "-o"
+    format: "flag"
+    default: "/tmp/autorecon"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional autorecon parameters. Used to pass autorecon options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool features
+
+      **Notes:**
+      - Separate multiple parameters with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This parameter is appended directly to the end of the command
+    required: false
+    format: "positional"

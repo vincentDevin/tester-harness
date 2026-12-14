@@ -1,0 +1,67 @@
+name: "terrascan"
+command: "terrascan"
+args: ["scan"]
+allowed_exit_codes: [3, 4, 5]
+enabled: true
+short_description: "Infrastructure as Code security scanning tool"
+description: |
+  Terrascan is an infrastructure as code security scanning tool used to detect security issues in IaC configurations.
+
+  **Main Features:**
+  - IaC security scanning
+  - Support for multiple frameworks
+  - Policy checks
+  - Compliance validation
+
+  **Use Cases:**
+  - IaC security scanning
+  - Cloud configuration auditing
+  - Security policy checks
+  - Compliance checks
+parameters:
+  - name: "iac_type"
+    type: "string"
+    description: "IaC framework to scan (terraform, k8s, helm, docker, arm, cft, kustomize, tfplan). Omit to auto-detect / scan all types."
+    required: false
+    flag: "--iac-type"
+    format: "flag"
+  - name: "iac_dir"
+    type: "string"
+    description: "IaC directory"
+    required: false
+    flag: "-d"
+    format: "flag"
+    default: "."
+  - name: "policy_type"
+    type: "string"
+    description: "Policy type to use"
+    required: false
+    flag: "--policy-type"
+    format: "flag"
+  - name: "output_format"
+    type: "string"
+    description: "Output format (json, yaml, xml)"
+    required: false
+    flag: "--output"
+    format: "flag"
+    default: "json"
+  - name: "severity"
+    type: "string"
+    description: "Severity filtering (high, medium, low)"
+    required: false
+    flag: "--severity"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional terrascan arguments. Used to pass terrascan options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

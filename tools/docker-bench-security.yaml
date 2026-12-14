@@ -1,0 +1,51 @@
+name: "docker-bench-security"
+command: "docker-bench-security"
+enabled: true
+short_description: "Docker security benchmarking tool"
+description: |
+  Docker Bench for Security is a Docker security benchmarking tool used to verify that Docker configurations adhere to security best practices.
+
+  **Main Features:**
+  - Docker security benchmarking
+  - Configuration auditing
+  - Security best practice verification
+  - Detailed reporting
+
+  **Use Cases:**
+  - Docker security auditing
+  - Configuration checks
+  - Compliance validation
+  - Security assessment
+parameters:
+  - name: "checks"
+    type: "string"
+    description: "Specific checks to run"
+    required: false
+    flag: "-c"
+    format: "flag"
+  - name: "exclude"
+    type: "string"
+    description: "Checks to exclude"
+    required: false
+    flag: "-e"
+    format: "flag"
+  - name: "output_file"
+    type: "string"
+    description: "Output file path"
+    required: false
+    flag: "-l"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional docker-bench-security arguments. Used to pass docker-bench-security options not defined in the parameters list.
+
+      **Example Values:**
+      - Common parameter examples based on tool capabilities
+
+      **Notes:**
+      - Multiple arguments should be separated by spaces
+      - Ensure correct argument format to avoid command injection
+      - This parameter is directly appended to the end of the command
+    required: false
+    format: "positional"

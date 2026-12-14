@@ -1,0 +1,46 @@
+name: "dotdotpwn"
+command: "dotdotpwn"
+enabled: true
+short_description: "Directory traversal vulnerability testing tool"
+description: |
+  DotDotPwn is a directory traversal vulnerability testing tool that supports multiple protocols.
+
+  **Main Features:**
+  - Directory traversal testing
+  - Support for multiple protocols (HTTP, FTP, TFTP, etc.)
+  - Automated testing
+  - Report generation
+
+  **Use Cases:**
+  - Directory traversal vulnerability testing
+  - Web application security testing
+  - Penetration testing
+  - Vulnerability verification
+parameters:
+  - name: "target"
+    type: "string"
+    description: "Target hostname or IP address"
+    required: true
+    flag: "-h"
+    format: "flag"
+  - name: "module"
+    type: "string"
+    description: "Module to use (http, ftp, tftp, etc.)"
+    required: false
+    flag: "-m"
+    format: "flag"
+    default: "http"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional dotdotpwn arguments. Used to pass dotdotpwn options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool characteristics
+
+      **Notes:**
+      - Multiple parameters should be separated by spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

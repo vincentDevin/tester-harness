@@ -1,0 +1,58 @@
+name: "kube-bench"
+command: "kube-bench"
+enabled: true
+short_description: "CIS Kubernetes benchmarking tool"
+description: |
+  Kube-bench is a CIS Kubernetes benchmarking tool used to verify that a Kubernetes cluster complies with the CIS benchmarks.
+
+  **Main Features:**
+  - CIS benchmark checks
+  - Multiple target support (master, node, etcd, policies)
+  - Detailed reporting
+  - Configuration validation
+
+  **Use Cases:**
+  - Kubernetes compliance checking
+  - Security configuration auditing
+  - CIS benchmark verification
+  - Security assessment
+parameters:
+  - name: "targets"
+    type: "string"
+    description: "Targets to check (master, node, etcd, policies)"
+    required: false
+    flag: "--targets"
+    format: "flag"
+  - name: "version"
+    type: "string"
+    description: "Kubernetes version"
+    required: false
+    flag: "--version"
+    format: "flag"
+  - name: "config_dir"
+    type: "string"
+    description: "Configuration directory"
+    required: false
+    flag: "--config-dir"
+    format: "flag"
+  - name: "output_format"
+    type: "string"
+    description: "Output format (json, yaml)"
+    required: false
+    flag: "--output"
+    format: "flag"
+    default: "json"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional kube-bench arguments. Used to pass kube-bench options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool features
+
+      **Notes:**
+      - Separate multiple parameters with spaces
+      - Ensure correct parameter format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

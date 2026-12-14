@@ -1,0 +1,52 @@
+name: "ffuf"
+command: "ffuf"
+enabled: true
+short_description: "Fast web fuzzing tool for directory, parameter, and content discovery"
+description: |
+  FFuf is a fast web fuzzing tool for directory discovery, parameter fuzzing, and content discovery.
+
+  **Main Features:**
+  - Fast directory and file discovery
+  - Parameter fuzzing
+  - Virtual host discovery
+  - Custom filters and matchers
+  - Multi-threading support
+
+  **Use Cases:**
+  - Web application security testing
+  - Directory enumeration
+  - Parameter discovery
+  - Content discovery
+parameters:
+  - name: "url"
+    type: "string"
+    description: "Target URL (use FUZZ as a placeholder)"
+    required: true
+    flag: "-u"
+    format: "flag"
+  - name: "wordlist"
+    type: "string"
+    description: "Path to the dictionary file"
+    required: false
+    default: "/usr/share/wordlists/dirb/common.txt"
+    flag: "-w"
+    format: "flag"
+  - name: "match_codes"
+    type: "string"
+    description: "Matching HTTP status codes (comma-separated)"
+    required: false
+    default: "200,204,301,302,307,401,403"
+    flag: "-mc"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: "Additional FFuf arguments"
+    required: false
+    format: "positional"
+
+# OPSEC metadata (B2): advisory noise level + the flag used to normalize
+# the User-Agent when an opsec posture requests it. Additive, default-off.
+opsec:
+  noise: "high"
+  ua_flag: "-H"
+  ua_template: "User-Agent: {ua}"

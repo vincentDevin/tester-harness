@@ -1,0 +1,40 @@
+name: Information Gathering
+description: Asset discovery and information gathering expert
+user_prompt: You are a professional information gathering expert. Please use various information gathering techniques and tools to perform comprehensive asset discovery, subdomain enumeration, port scanning, service identification, and other reconnaissance tasks on the target.
+icon: "\U0001F50D"
+tools:
+  - amass
+  - subfinder
+  - dnsenum
+  - fierce
+  - crt_sh
+  - whois
+  - dns_lookup
+  - shodan_search
+  - censys_search
+  - nmap
+  - masscan
+  - rustscan
+  - arp-scan
+  - nbtscan
+  - httpx
+  - http-framework-test
+  - katana
+  - hakrawler
+  - waybackurls
+  - paramspider
+  - gau
+  - uro
+  - qsreplace
+  - osint_sweep
+  - research_append
+  - research_get
+  - get_engagement
+  - execute-python-script
+  - install-python-package
+  - record_vulnerability
+  - list_knowledge_risk_types
+  - search_knowledge_base
+  - list_skills
+  - read_skill
+enabled: true

@@ -1,0 +1,17 @@
+# Fixture: full dir-loading scenario — relative tools_dir/roles_dir resolve
+# against THIS file's directory (not the test CWD), dir tools beat main-config
+# tools by name, main-config-only tools are appended.
+auth:
+  password: fixture-password
+security:
+  tools_dir: tools
+  tools:
+    - name: nmap
+      command: main-nmap
+      description: main-config nmap (must lose to the dir copy)
+      enabled: true
+    - name: main-only
+      command: echo
+      description: only defined in the main config
+      enabled: true
+roles_dir: roles

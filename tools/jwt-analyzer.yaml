@@ -1,0 +1,46 @@
+name: "jwt-analyzer"
+command: "jwt_tool"
+enabled: true
+short_description: "Advanced JWT token analysis and vulnerability testing tool"
+description: |
+  Advanced JWT token analysis and vulnerability testing tool for detecting security issues in JWT implementations.
+
+  **Main Features:**
+  - JWT token analysis
+  - Vulnerability testing
+  - Attack vector detection
+  - Token operations
+
+  **Use Cases:**
+  - JWT security testing
+  - Token analysis
+  - Vulnerability discovery
+  - Security testing
+parameters:
+  - name: "jwt_token"
+    type: "string"
+    description: "JWT token to analyze"
+    required: true
+    flag: "-t"
+    format: "flag"
+    sensitive: true
+  - name: "target_url"
+    type: "string"
+    description: "Optional target URL for testing token operations"
+    required: false
+    flag: "-u"
+    format: "flag"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional jwt-analyzer arguments. Used to pass jwt-analyzer options not defined in the parameter list.
+
+      **Example Values:**
+      - Add common argument examples based on tool capabilities
+
+      **Notes:**
+      - Separate multiple arguments with spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

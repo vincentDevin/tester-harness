@@ -1,0 +1,9 @@
+# Fixture: unknown top-level and nested keys must be silently ignored
+# (yaml.v3 non-strict decode — ).
+bogus_top_level: 1
+server:
+  host: 127.0.0.1
+  port: 9999
+  bogus_nested: yes
+auth:
+  password: fixture-password

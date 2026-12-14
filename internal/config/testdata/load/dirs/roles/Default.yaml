@@ -1,0 +1,7 @@
+name: Default
+description: baseline fixture role
+user_prompt: ""
+tools:
+  - nmap
+  - exec
+enabled: true

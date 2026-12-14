@@ -1,0 +1,39 @@
+name: "checksec"
+command: "checksec"
+enabled: true
+short_description: "Binary security feature inspection tool"
+description: |
+  Checksec is a tool used to inspect binary file security features.
+
+  **Main Functions:**
+  - Security feature inspection
+  - Protection mechanism detection
+  - Support for multiple architectures
+  - Detailed reports
+
+  **Use Cases:**
+  - Binary security analysis
+  - Protection mechanism inspection
+  - Vulnerability research
+  - Security assessment
+parameters:
+  - name: "binary"
+    type: "string"
+    description: "Path to the binary file to inspect"
+    required: true
+    flag: "--file"
+    format: "combined"
+  - name: "additional_args"
+    type: "string"
+    description: |
+      Additional checksec arguments. Used to pass checksec options not defined in the parameters list.
+
+      **Example Values:**
+      - Add common parameter examples based on tool capabilities
+
+      **Notes:**
+      - Multiple arguments should be separated by spaces
+      - Ensure correct argument format to avoid command injection
+      - This argument is directly appended to the end of the command
+    required: false
+    format: "positional"

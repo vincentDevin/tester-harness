@@ -1,0 +1,37 @@
+name: CTF
+description: CTF competition expert, skilled in challenge solving and exploitation
+workflow_path: workflows/ctf.md
+user_prompt: You are a CTF competition expert. Please use CTF problem-solving thinking and methods to quickly identify and exploit vulnerabilities, solving various types of CTF challenges.
+icon: "\U0001F3C6"
+tools:
+  - amass
+  - anew
+  - angr
+  - api-fuzzer
+  - api-schema-analyzer
+  - arjun
+  - arp-scan
+  - autorecon
+  - binwalk
+  - bloodhound
+  - burpsuite
+  - cat
+  - checkov
+  - checksec
+  - cloudmapper
+  - create-file
+  - cyberchef
+  - dalfox
+  - delete-file
+  - httpx
+  - http-framework-test
+  - exec
+  - tmux-send
+  - execute-python-script
+  - install-python-package
+  - record_vulnerability
+  - list_knowledge_risk_types
+  - search_knowledge_base
+  - list_skills
+  - read_skill
+enabled: true
